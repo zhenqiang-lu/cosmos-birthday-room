@@ -31,7 +31,7 @@ export default function Home() {
         <div className="eyebrow"><span>深空观测站</span><b>ORBIT 0720</b></div>
         <h1>
           穿越<span>无垠</span>
-          <br />抵达星辰之外
+          <br />抵达星河之外
         </h1>
         <p className="intro">
           一次由纯粹光影驱动的星际远征。无需引擎，
