@@ -58,6 +58,7 @@ export function project(camera, point, w, h) {
     x: w * (0.5 + (0.5 * (x * m[0] + z * m[6])) / depth / sx),
     y: h * (0.5 - (0.5 * (x * m[1] + y * m[4] + z * m[7])) / depth / sy),
     distance: Math.hypot(x, z),
+    depth,
   }
 }
 export function sight(world, cam, target) {

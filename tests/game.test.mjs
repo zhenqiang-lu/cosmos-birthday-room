@@ -3,11 +3,13 @@ import test from 'node:test'
 import { act, advance, newGame, task, weekend } from '../github-pages/js/game.js'
 import { story, menu, scene } from '../github-pages/js/story.js'
 
+const wash = ['go:bathroom', 'rinse', 'go:lounge']
+const ride = ['go:street', 'go:station', 'go:platform', 'metro']
 function office(s) {
   act(s, 'wake')
   act(s, 'ready')
   act(s, 'talk')
-  act(s, 'metro')
+  for (const action of [...wash, ...ride]) act(s, action)
   assert.equal(s.phase, 'metro')
   assert.match(story(s).line, /送上了车/)
   act(s, 'arrive')
@@ -32,7 +34,7 @@ test('1 号发薪并自动记账，存档重载和打开工资单不会重复入
 })
 test('合租冷战、迟到、漏站、摸鱼和选错报表都有代价', () => {
   const s = newGame(7)
-  for (const a of ['wake', 'ready', 'fight', 'metro', 'scroll', 'scroll', 'arrive']) act(s, a)
+  for (const a of ['wake', 'ready', 'fight', ...wash, ...ride, 'scroll', 'scroll', 'arrive']) act(s, a)
   assert.equal(s.late, true)
   assert.equal(s.cold, 3)
   assert.match(s.note, /迟到/)
@@ -81,7 +83,7 @@ test('拒绝加班后下个工作日增加工作量', () => {
     assert.equal(state.overtime, 0)
     for (const a of ['ride', 'meal', 'sleep', 'wake']) act(state, a)
     if (state.phase === 'roommate') act(state, 'dodge')
-    act(state, 'metro')
+    for (const action of [...wash, ...ride]) act(state, action)
     act(state, 'arrive')
   }
   assert.equal(s.tasks, n.tasks + 1)
@@ -102,9 +104,10 @@ test('首月到新月的模拟，长期搬家、晋升、辞职和周末', () =>
       if (weekend(s)) weekends++
       act(s, 'ready')
       if (s.phase === 'roommate') act(s, 'dodge')
+      for (const action of wash) act(s, action)
       if (s.phase === 'rest') act(s, 'rest')
       else {
-        act(s, 'metro')
+        for (const action of ride) act(s, action)
         act(s, 'arrive')
         work(s)
         if (s.phase === 'boss') act(s, 'decline')

@@ -4,7 +4,23 @@ import { buildPlace } from '../github-pages/js/places.js'
 import { spawn, walk, clear, approach, view, project, sight } from '../github-pages/js/explore.js'
 
 test('所有场景的出生点可行走，交互物可抵达且不穿越家具', () => {
-  for (const name of ['room', 'night', 'flat', 'flatNight', 'office', 'late', 'metro', 'sunset', 'taxi']) {
+  for (const name of [
+    'lounge',
+    'bathroom',
+    'shop',
+    'street',
+    'station',
+    'platform',
+    'room',
+    'night',
+    'flat',
+    'flatNight',
+    'office',
+    'late',
+    'metro',
+    'sunset',
+    'taxi',
+  ]) {
     const world = buildPlace(name),
       cam = spawn(world)
     assert.ok(clear(world, cam.x, cam.z), name)
@@ -43,7 +59,7 @@ test('转身后物件投影消失，转回后与中心位置一致', () => {
   cam.pitch = 0
   const point = [cam.x, cam.height, cam.z - 2]
   const projectPoint = () => project(view(cam, 844, 390), point, 844, 390)
-  assert.deepEqual(projectPoint(), { x: 422, y: 195, distance: 2 })
+  assert.deepEqual(projectPoint(), { x: 422, y: 195, distance: 2, depth: 2 })
   cam.yaw = Math.PI
   assert.equal(projectPoint(), null)
 })

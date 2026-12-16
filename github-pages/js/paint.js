@@ -254,12 +254,15 @@ export function painter(c) {
     const lines = wrap(info.line, cw - (small ? 90 : 116), fs)
     const ch = (small ? 61 : 66) + (fs + 5) * lines.length
     const cy = small ? jy - r - ch - 25 : jy - ch * 0.5 + 13
+    for (const sign of ui.signs) {
+      text(sign.label, sign.x, sign.y, sign.size, milk, 750, 'center', sign.width)
+    }
     const markers = []
     for (const marker of ui.markers.slice().sort((a, b) => a.distance - b.distance)) {
-      const { x, y, label, id, sym, close } = marker
+      const { x, y, label, sym, close } = marker
       if (y < (mobile ? 121 : 75) || y > h - 36 || (y > cy - 4 && x > cx - 5 && x < cx + cw + 5)) continue
       const selected = ui.closest === marker
-      const action = 'spot:' + id
+      const action = 'spot:' + marker.key
       const active = hover === action || selected
       const size = mobile ? 14 : 16
       const dw = label.length * size + 50,
@@ -350,6 +353,22 @@ export function painter(c) {
       icon(sym, x, mid, mobile ? 21 : 25)
       act(id, x - rad - 2, mid - rad - 2, rad * 2 + 4, rad * 2 + 4)
     })
+    if (info.back) {
+      const backY = sy + sh + 10
+      const label = '‹  ' + info.back[1],
+        bw = label.length * 15 + 22
+      pill(pad, backY, bw, 36, hover === 'spot:' + info.back[0])
+      text(label, pad + bw / 2, backY + 18, 15, milk, 600, 'center')
+      act('spot:' + info.back[0], pad, backY, bw, 36)
+    }
+    if (info.spots.length > 1) {
+      const left = pad + (info.back ? (info.back[1].length + 3) * 15 + 32 : 0)
+      const y = sy + sh + 10
+      pill(left, y, 89, 36, hover === '@nearby')
+      icon('pin', left + 19, y + 18, 16, gold)
+      text('附近', left + 36, y + 18, 15, milk)
+      act('@nearby', left, y, 89, 36)
+    }
     // A fixed-base thumbstick. The second touch remains free for looking around.
     dot(jx, jy, r + 3, '#281a123d', '#291b154d', 1.5)
     dot(jx, jy, r, '#251b17a3', '#fff8dfb0', 2)
@@ -400,6 +419,10 @@ export function painter(c) {
       pill(w / 2 - 62, cy - 56, 124, 38)
       text('停止前往', w / 2, cy - 37, 15, milk, 600, 'center')
       act('stopPath', w / 2 - 62, cy - 56, 124, 38)
+    }
+    if (ui.fade) {
+      c.fillStyle = 'rgba(26,25,28,' + ui.fade + ')'
+      c.fillRect(0, 0, w, h)
     }
     ui.qr = null
     if (panel) {

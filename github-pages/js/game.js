@@ -7,7 +7,7 @@ export const rent = (s) => (s.flat ? 1700 : 1200)
 export const hours = (n) => +(n / 60).toFixed(1)
 export const savings = (s) => s.cash - s.opening
 export const homeEvents = [
-  '卫生间的门锁上了。里面传来第七遍“家人们谁懂啊”。',
+  '阿杰把衣服泡在洗手池里，占着卫生间。问他多久，他头也不抬：“再五分钟。”',
   '外卖盒翻了。桌上的麻辣烫，比我先铺开了新的一天。',
   '室友昨晚连麦到三点。隔着一堵墙，我也上了王者。',
   '洗衣液只剩半滴。室友说借过一点，可能是按桶算的。',
@@ -42,6 +42,11 @@ const bosses = [
   '大家都在扛，你也要跟上节奏。',
 ]
 export const buys = {
+  rice: ['热饭团', 6, 4],
+  soy: ['热豆浆', 3, 2],
+  bun: ['肉包', 4, 3],
+  coffee: ['冰咖啡', 9, 6],
+  waterBottle: ['矿泉水', 2, 1],
   food: ['外卖', 26, 7],
   paper: ['纸巾', 6, 1],
   soap: ['洗衣液', 19, 2],
@@ -72,6 +77,7 @@ function morning(s) {
   const event = first ? 0 : (s.event + 1 + variety(s, 7)) % 8
   Object.assign(s, {
     event,
+    area: '',
     phase: 'wake',
     used: [],
     clock: 450,
@@ -121,10 +127,10 @@ function change(s, minutes, fatigue) {
   if (s.phase === 'desk' || s.phase === 'lunch') s.clock = Math.min(1080, s.clock)
   s.fatigue = clamp(s.fatigue + fatigue, 0, 100)
 }
-function wash(s, m, f, msg) {
+function prepare(s, m, f, msg) {
   change(s, m, f)
   s.note = msg
-  s.phase = weekend(s) ? 'rest' : 'leave'
+  s.phase = 'wash'
 }
 function arrive(s) {
   s.late = s.clock > 540
@@ -154,6 +160,7 @@ function overtime(s) {
   s.phase = s.extra ? 'return' : 'dusk'
 }
 function dinner(s) {
+  s.area = ''
   s.phase = 'dinner'
   s.discount = s.special <= 1
 }
@@ -243,6 +250,34 @@ export function act(s, a) {
     if (s.cash >= buys[a][1]) s.used.push(a)
     return buy(...buys[a])
   }
+  if (a.startsWith('go:')) {
+    const next = a.slice(3)
+    const allowed = {
+      '': ['lounge'],
+      lounge: ['', 'bathroom', 'street'],
+      bathroom: ['lounge'],
+      street: ['lounge', 'shop', 'station'],
+      shop: ['street'],
+      station: ['street', 'platform'],
+      platform: ['station'],
+    }
+    if (
+      !['roommate', 'wash', 'leave', 'rest', 'home', 'dinner'].includes(s.phase) ||
+      !allowed[s.area || '']?.includes(next)
+    )
+      return '从旁边的门过去吧。'
+    if (next === 'street' && ['roommate', 'wash'].includes(s.phase)) return '先去卫生间洗漱，再出门吧。'
+    if (next === 'bathroom' && s.phase === 'roommate') return '先处理一下合租的麻烦。'
+    if (next === 'station' && s.phase !== 'leave') return '今天不用赶早高峰。'
+    s.area = next
+    if (next === 'platform') return '滴！通勤月卡有效，本次扣款 0 元。'
+    if (next === 'shop' && !s.used.includes('shopVisit')) {
+      s.used.push('shopVisit')
+      change(s, 3, 0)
+      return '进店逛逛  ·  +3 分钟'
+    }
+    return ''
+  }
   switch (a) {
     case 'wake':
       if (s.day === 1 && s.month === 1) {
@@ -251,30 +286,59 @@ export function act(s, a) {
       }
       return act(s, 'ready')
     case 'ready':
+      s.area = 'lounge'
       if (s.flat || (s.event === 5 && !s.cold))
-        wash(
+        prepare(
           s,
-          18,
+          10,
           -5,
           s.flat ? '没有人排队。洗漱台上，只有我的牙刷。' : '卫生间空着。安静，居然也是一种礼物。',
         )
       else s.phase = 'roommate'
       break
+    case 'rush':
+      if (s.area !== 'lounge' || !['roommate', 'wash'].includes(s.phase)) return ''
+      change(s, 3, 8)
+      s.phase = weekend(s) ? 'rest' : 'leave'
+      s.area = 'street'
+      s.note = '今天连牙刷都比我休息得好。'
+      break
+    case 'rinse':
+      if (s.phase !== 'wash' || s.area !== 'bathroom') return '今天已经洗漱过了。'
+      s.phase = weekend(s) ? 'rest' : 'leave'
+      change(s, 8, 0)
+      s.note = '洗完脸，终于有点清醒了。'
+      break
+    case 'wc':
+      return relax(4, -2, '终于轮到我了。  +4 分钟 · 疲惫 −2')
+    case 'shower':
+      return relax(12, -7, '热水只坚持了半首歌。  +12 分钟 · 疲惫 −7')
+    case 'wipe':
+      return relax(5, 2, '桌子干净了。阿杰以为保洁来过了。  +5 分钟')
+    case 'quiet':
+      return relax(2, -2, '外放小了两格。至少今天的抗议有回音。')
+    case 'argue':
+      if (s.used.includes('argue')) return '谁也不理谁。'
+      s.cold = 3
+      return relax(6, 7, '阿杰把耳机挂回脖子，外放又开大了。冷战两天。')
+    case 'queue':
+      if (s.area !== 'platform') return ''
+      return relax(6, -3, '让过一班车，终于排到了队头。  +6 分钟')
     case 'wait':
-      wash(s, 32, 6, '算了，先顾好今天。洗漱完，时间有点紧了。')
+      prepare(s, 24, 6, '再等一会。轮到我了，抓紧洗漱。')
       break
     case 'dodge':
-      wash(s, 17, 4, '错峰洗漱。每个合租人都自带一份调度表。')
+      prepare(s, 9, 4, '终于错开了。每个合租人都自带一份调度表。')
       break
     case 'talk':
-      wash(s, 23, 2, '对方回了一句“哦”。大概是听进去了一个字。')
+      prepare(s, 15, 2, '对方回了一句“哦”。大概是听进去了一个字。')
       break
     case 'fight':
       s.cold = 3
-      wash(s, 35, 9, '门摔得很响。接下来两天，公共区域大概更难用了。')
+      prepare(s, 27, 9, '门摔得很响。接下来两天，公共区域大概更难用了。')
       break
     case 'fix':
-      wash(s, 26, 3, '房东回了个“收到”。我先拿盆和手电筒自己顶上。')
+      prepare(s, 18, 3, '房东回了个“收到”。我先拿盆和手电筒自己顶上。')
       break
     case 'window':
       return relax(8, -5, '云慢慢飘过去了。  +8 分钟  ·  疲惫 −5')
@@ -285,15 +349,22 @@ export function act(s, a) {
     case 'music':
       return relax(15, -7, '听完一首，又听了三首。  疲惫 −7')
     case 'metro':
+      if (s.area !== 'platform' || s.phase !== 'leave') return '先到站台候车。'
       change(s, 48 + commute[s.metro][1], commute[s.metro][2])
       if (commute[s.metro][3] && s.cash >= 8) spend(s, '洗衣费', 8)
-      s.note = commute[s.metro][0]
+      s.note =
+        s.used.includes('queue') && s.metro === 0
+          ? '这一班没那么挤，终于能把背包从胸口放下来了。'
+          : commute[s.metro][0]
+      s.area = ''
       s.phase = 'metro'
       break
     case 'taxi':
+      if (s.area !== 'street' || s.phase !== 'leave') return '先到街上拦车。'
       if (s.cash < 48) return '打车费不够，月卡还能用。'
       spend(s, '打车上班', 48)
       change(s, 23, -3)
+      s.area = ''
       s.phase = 'taxi'
       break
     case 'scroll': {
@@ -308,6 +379,7 @@ export function act(s, a) {
       return relax(3, -3, '看了两只小猫打架。  疲惫 −3')
     }
     case 'arrive':
+      if (!['metro', 'taxi'].includes(s.phase)) return ''
       change(s, 6, 1)
       arrive(s)
       break
@@ -424,9 +496,11 @@ export function advance(s, stay) {
   for (let i = 0; i < 7 && s.phase === 'wake'; i++) {
     act(s, 'wake')
     if (s.phase === 'roommate') act(s, 'dodge')
+    act(s, 'go:bathroom')
+    act(s, 'rinse')
     if (s.phase === 'rest') act(s, 'rest')
     else {
-      act(s, 'metro')
+      for (const action of ['go:lounge', 'go:street', 'go:station', 'go:platform', 'metro']) act(s, action)
       act(s, 'arrive')
       while (s.phase === 'desk' || s.phase === 'lunch')
         act(s, s.phase === 'desk' ? 'done' : s.cash >= 18 ? 'meal' : 'cheap')

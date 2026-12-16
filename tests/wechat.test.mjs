@@ -5,7 +5,7 @@ import { build } from 'esbuild'
 import vm from 'node:vm'
 
 // Exercise the platform adapter with touch input in a DOM-free context.
-test('微信小游戏包可在模拟接口下通过触摸打开两个彩蛋、起名、查看工资', async () => {
+test('微信小游戏包可在模拟接口下通过触摸打开两个彩蛋、起名、领工资并走完通勤路线', async () => {
   const { outputFiles } = await build({
     entryPoints: ['minigame/entry.js'],
     bundle: true,
@@ -89,5 +89,25 @@ test('微信小游戏包可在模拟接口下通过触摸打开两个彩蛋、�
   click(748, 328)
   assert.equal(save.name, '小路')
   assert.equal(save.phase, 'salary')
+  assert.equal(save.cash, 1530)
+  // Use the main action to walk up to each door, then let the animation finish.
+  const visit = (label, x = 748, y = 328) => {
+    click(x, y)
+    for (let n = 0; n < 370 && !labels.includes(label); n++) advance()
+    assert.ok(labels.includes(label), label)
+  }
+  visit('公共客厅', 422, 275)
+  visit('委婉提醒')
+  visit('卫生间', 422, 257)
+  visit('公用卫生间')
+  visit('回客厅')
+  assert.equal(save.phase, 'leave')
+  visit('公共客厅')
+  visit('春和路')
+  visit('春和路站 · 站厅')
+  visit('2 号线 · 站台')
+  visit('早高峰地铁')
+  visit('公司工位')
+  assert.equal(save.phase, 'desk')
   assert.equal(save.cash, 1530)
 })

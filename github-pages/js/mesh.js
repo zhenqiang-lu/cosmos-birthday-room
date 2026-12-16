@@ -89,5 +89,21 @@ export function mesh(start, bounds) {
   }
   let seed = 321
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  return { vertices, solids, points, solid, spot, box, quad, rod, cyl, shade, random, start, bounds }
+  return {
+    doors: {},
+    signs: [],
+    vertices,
+    solids,
+    points,
+    solid,
+    spot,
+    box,
+    quad,
+    rod,
+    cyl,
+    shade,
+    random,
+    start,
+    bounds,
+  }
 }

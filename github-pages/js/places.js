@@ -1,3 +1,4 @@
+import { bedroomDoor, lounge, bathroom, shop, neighborhood, subway } from './neighborhood.js'
 import { mesh } from './mesh.js'
 const oak = 'b16c42',
   honey = 'e5a762',
@@ -141,7 +142,7 @@ function bedroom(night, flat) {
   box(2.45, 1.49, -2.29, 0.82, 0.91, 0.035, 'ffe2a2', 2)
   for (let i = 0; i < 6; i++) box(2.1 + i * 0.14, 1.49, -2.267, 0.014, 0.91, 0.02, 'e0bb87')
   box(2.07, 0.96, -2.24, 0.16, 0.06, 0.08, 'eead4f')
-  spot('bath', 2.46, 1.48, 0.21)
+  bedroomDoor(m)
   // Deep sill, glazing bars, drawn curtains and city buildings.
   city(m, night)
   for (const x of [-2.87, -2.3, -1.7, -1.11, -0.54]) box(x, 1.81, 0, 0.051, 1.94, 0.09, white)
@@ -320,7 +321,8 @@ function bedroom(night, flat) {
   cyl(-0.58, 2.692, 1.94, 0.246, 0.016, 'ffedbd', 0.238, 16, 2)
   return m
 }
-function person(m, x, z, shirt, index) {
+function person(m, x, z, shirt, index, facingAway = false) {
+  const dir = facingAway ? -1 : 1
   const { box, shade, solid, rod } = m
   const y = 1.51 + (index % 3) * 0.062,
     skin = index % 2 ? 'e2a87e' : 'f6c299'
@@ -328,23 +330,30 @@ function person(m, x, z, shirt, index) {
   shade(x, z, 0.8, 0.61)
   for (const a of [-1, 1]) {
     box(x + a * 0.107, 0.42, z, 0.153, 0.77, 0.182, '343955')
-    box(x + a * 0.107, 0.069, z + 0.039, 0.172, 0.138, 0.281, iron)
+    box(x + a * 0.107, 0.069, z + dir * 0.039, 0.172, 0.138, 0.281, iron)
   }
   box(x, 1.102, z, 0.422, y - 0.878, 0.279, shirt)
   box(x, y - 0.115, z, 0.148, 0.238, 0.149, skin)
   box(x, y + 0.076, z, 0.269, 0.316, 0.268, skin)
-  box(x, y + 0.213, z - 0.017, 0.292, 0.127, 0.3, '332933')
-  box(x, y + 0.13, z - 0.123, 0.292, 0.227, 0.108, '352935')
+  box(x, y + 0.213, z - dir * 0.017, 0.292, 0.127, 0.3, '332933')
+  box(x, y + 0.13, z - dir * 0.123, 0.292, 0.227, 0.108, '352935')
   if (index % 2) box(x - 0.125, y + 0.105, z, 0.064, 0.263, 0.28, '352935')
-  for (const a of [-1, 1]) box(x + a * 0.067, y + 0.061, z + 0.136, 0.022, 0.032, 0.02, iron)
-  box(x, y - 0.02, z + 0.14, 0.055, 0.009, 0.011, '874940')
-  for (const a of [-1, 1]) {
-    const elbow = [x + a * 0.282, 1.009, z + 0.078]
-    rod([x + a * 0.22, y - 0.178, z], elbow, 0.084, shirt, 0.074, 6)
-    rod(elbow, [x + a * 0.113, 1.13, z + 0.311], 0.066, skin, 0.051, 6)
+  for (const a of [-1, 1]) box(x + a * 0.067, y + 0.061, z + dir * 0.136, 0.022, 0.032, 0.02, iron)
+  box(x, y - 0.02, z + dir * 0.14, 0.055, 0.009, 0.011, '874940')
+  if (facingAway) {
+    const bag = ['384455', '854e38', '43646a'][index % 3]
+    box(x, 1.102, z + 0.195, 0.357, 0.473, 0.19, bag)
+    box(x, 1.026, z + 0.298, 0.309, 0.212, 0.053, bag)
+    box(x, 1.097, z + 0.328, 0.283, 0.015, 0.012, 'c9beb2')
+    for (const a of [-1, 1]) box(x + a * 0.121, 1.339, z + 0.131, 0.043, 0.225, 0.072, bag)
   }
-  box(x, 1.164, z + 0.321, 0.176, 0.222, 0.022, '27374a')
-  box(x, 1.22, z + 0.34, 0.034, 0.034, 0.016, '8393aa')
+  for (const a of [-1, 1]) {
+    const elbow = [x + a * 0.282, 1.009, z + dir * 0.078]
+    rod([x + a * 0.22, y - 0.178, z], elbow, 0.084, shirt, 0.074, 6)
+    rod(elbow, [x + a * 0.113, 1.13, z + dir * 0.311], 0.066, skin, 0.051, 6)
+  }
+  box(x, 1.164, z + dir * 0.321, 0.176, 0.222, 0.022, '27374a')
+  box(x, 1.22, z + dir * 0.34, 0.034, 0.034, 0.016, '8393aa')
 }
 function office(night) {
   const m = mesh([0, 3, 0, -0.145], [-5.8, 5.8, -5.6, 5.6])
@@ -405,7 +414,8 @@ function office(night) {
   spot('memo', 0.526, 1.072, 0.098)
   return m
 }
-function metro() {
+function metro(s) {
+  const waited = s.used?.includes('queue')
   const m = mesh([0, 3.2, 0, -0.065], [-1.72, 1.72, -6, 6])
   const { box, rod, cyl, solid, spot } = m
   box(0, -0.06, 0, 3.6, 0.12, 12.3, '778a98')
@@ -437,13 +447,15 @@ function metro() {
       } else for (const d of [-1, 1]) box(side * 1.67, 1.008, z + d * 0.493, 0.117, 2.016, 0.041, iron)
     }
     for (let i = 0; i < 8; i++) {
+      if (waited && (i + (side > 0 ? 1 : 0)) % 3 === 0) continue
       const z = -4.75 + 1.27 * i + side * 0.39
       person(
         m,
-        side * (0.81 + 0.24 * (i % 2)),
+        side * ((waited ? 0.83 : 0.615) + 0.24 * (i % 2)),
         z,
         [white, '3c5668', 'cc794f', '89abac', 'd7b487'][i % 5],
         i + (side > 0 ? 1 : 0),
+        (i + side * 2) % 3 === 0,
       )
     }
   }
@@ -451,7 +463,7 @@ function metro() {
   for (let j = 0; j < 8; j++)
     box(-0.65 + j * 0.186, 2.2, -5.84, 0.071, 0.072, 0.02, j === 5 ? 'ff7a45' : '79dc94', 2)
   spot('stop', 0, 2.22, -5.79)
-  spot('scroll', -0.82, 1.173, 1.5)
+  spot('scroll', -0.379, 1.233, 2.094)
   return m
 }
 function street(taxi) {
@@ -512,13 +524,19 @@ function street(taxi) {
   }
   return m
 }
-export function buildPlace(key) {
+export function buildPlace(key, s = {}) {
+  const props = { plant, poster, city, person }
+  if (key === 'lounge') return lounge(s, props)
+  if (key === 'bathroom') return bathroom()
+  if (key === 'street') return neighborhood(s, props)
+  if (key === 'shop') return shop(s, props)
+  if (key === 'station' || key === 'platform') return subway(key === 'platform', props)
   switch (key) {
     case 'office':
     case 'late':
       return office(key === 'late')
     case 'metro':
-      return metro()
+      return metro(s)
     case 'taxi':
     case 'sunset':
       return street(key === 'taxi')

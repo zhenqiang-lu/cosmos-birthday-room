@@ -1,18 +1,7 @@
-import {
-  weekday,
-  weekend,
-  clock,
-  task,
-  homeEvents,
-  commute,
-  bossLine,
-  hours,
-  savings,
-  rent,
-  buys,
-} from './game.js'
+import { weekday, weekend, task, homeEvents, commute, bossLine, hours, savings, rent, buys } from './game.js'
 
 export function scene(s) {
+  if (s.area) return s.area
   if (['desk', 'lunch', 'boss'].includes(s.phase)) return 'office'
   if (['overtime', 'return'].includes(s.phase)) return 'late'
   if (['dusk', 'end'].includes(s.phase)) return 'sunset'
@@ -36,12 +25,14 @@ export function story(s) {
             : s.event === 5
               ? '好安静，难道是我睡过头了？'
               : '闹钟叫醒了我，房租让我保持清醒。'
+  if (s.area) return neighborhoodStory(s)
   const after = s.phase === 'overtime'
   const entries = {
-    wake: [room, wake, weekend(s) ? '起床' : '起床洗漱', 'wake'],
+    wake: [room, wake, weekend(s) ? '起床' : '起床洗漱', s.day === 1 && s.month === 1 ? 'wake' : 'spot:hall'],
     salary: [room, '工资到账了。房东、水电和地铁也都在等我。', '查看工资', '@salary'],
-    roommate: [room, s.cold ? '冷战中。' + homeEvents[s.event] : homeEvents[s.event], '怎么办', '@conflict'],
-    leave: [room, s.note, '出门上班', '@transport'],
+    roommate: [room, '去客厅看看。', '去客厅', 'spot:hall'],
+    wash: [room, s.note, '去客厅', 'spot:hall'],
+    leave: [room, s.note, '去客厅', 'spot:hall'],
     rest: [room, s.note, '过个周末', '@weekend'],
     metro: ['早高峰地铁', s.note || commute[s.metro][0], '下车打卡', 'arrive'],
     taxi: ['上班路上', '有座位，有空调。四十八块，买到了半小时的从容。', '下车打卡', 'arrive'],
@@ -88,12 +79,7 @@ export function story(s) {
     spots = [
       ['window', evening ? '睡前听歌' : '窗边发呆', evening ? 'music' : 'window', evening ? 'music' : 'leaf'],
       ['note', '书桌便签', '@note', 'note'],
-      [
-        'bath',
-        evening ? '小卖部' : s.phase === 'leave' ? '出门' : s.flat ? '小卖部' : '卫生间',
-        evening ? '@store' : s.phase === 'leave' ? '@transport' : s.flat ? '@store' : '@door',
-        evening ? 'bag' : 'door',
-      ],
+      ['hall', s.phase === 'wake' ? '开门去客厅' : '客厅', s.phase === 'wake' ? 'wake' : 'go:lounge', 'door'],
       ['ledger', '记账本', '@ledger', 'book', true],
       ['bed', '躺一会', 'bed', 'moon', true],
       ['fan', '吹风扇', 'fan', 'leaf', true],
@@ -142,7 +128,7 @@ export function menu(s, key, page = 0) {
           ' 月工资发放成功。\n' +
           (s.month === 1 ? '本月加班 0 h' : '上月加班 ' + hours(s.records[s.records.length - 1].ot) + ' h') +
           '，无加班费、无调休。',
-        [['收下，去洗漱', 'ready']],
+        [['收下，去客厅', 'ready']],
         [
           ['房租', '−¥' + rent(s)],
           ['水电分摊', '−¥150'],
@@ -150,43 +136,82 @@ export function menu(s, key, page = 0) {
           ['账户余额', '¥' + s.cash],
         ],
       )
-    case 'door':
+    case 'nearby':
       return choice(
-        '卫生间',
-        s.event === 0 ? '门缝里传来短视频的声音。看来得排队了。' : homeEvents[s.event],
+        '附近 · ' + story(s).place,
+        '选择一个地点或物件，自动走近互动。',
+        story(s).spots.map(([key, label]) => [label, 'spot:' + key]),
+      )
+    case 'rush':
+      return choice('还没洗漱', '赶时间？直接出门会让今天更疲惫。', [
+        ['先去洗漱', 'close'],
+        ['不洗了，出门', 'rush', '疲惫 +8'],
+      ])
+    case 'jie':
+      return choice(
+        '室友 · 阿杰',
+        s.cold
+          ? '阿杰看了你一眼，把刚收起来的拖鞋踢回了门口。'
+          : s.used.includes('quiet')
+            ? '“我都调到百分之八十了，你要求也太高了。”'
+            : '“耳机？挂脖子上搭衣服的。对了，你的纸我先借用一下啊。”',
         [
-          s.phase === 'wake'
-            ? ['起床洗漱', 'wake']
-            : s.phase === 'roommate'
-              ? ['处理一下', '@conflict']
-              : back,
+          ['提醒他戴耳机', 'quiet', '2 分钟'],
+          ['跟他理论', 'argue', '冷战两天'],
+          ['算了', 'close'],
         ],
+      )
+    case 'fridge':
+      return choice(
+        '打开冰箱',
+        s.flat
+          ? '冰箱第一层放蔬菜，第二层放水果。没有人偷吃我的鸡腿。'
+          : '整整两层都是阿杰的饮料。我的饭盒在角落，贴着“谁吃谁洗碗”。',
+        [back],
+      )
+    case 'table':
+      return choice('公共茶几', '三只外卖盒，两根吸管，还有一滩分不清是哪天的汤。', [
+        ['顺手收拾', 'wipe', '5 分钟'],
+        ['留给阿杰', 'close'],
+      ])
+    case 'breakfast':
+    case 'drinks':
+      return choice(
+        key === 'breakfast' ? '阿婆的早餐摊' : '饮料货架',
+        '余额 ¥' + s.cash + '。阿婆说，赶时间也要吃口热的。',
+        (key === 'breakfast' ? ['rice', 'bun', 'soy'] : ['coffee', 'waterBottle', 'soy']).map(purchase),
+      )
+    case 'cab':
+      return choice('路边打车', '直接去公司，路上大约 23 分钟。下车还要走 6 分钟。', [
+        ['确认打车', 'taxi', '¥48'],
+        ['再想想', 'close'],
+      ])
+    case 'map':
+      return choice(
+        '2 号线 · 往科技园',
+        '春和路 → 人民广场 → 中心公园 → 科技园。月卡已付，进站不用再买票。',
+        [back],
       )
     case 'conflict':
       return choice(
         s.event >= 6 ? '房子又出事了' : '合租日常',
-        story(s).line,
+        (s.cold ? '还在冷战。' : '') + homeEvents[s.event],
         s.event >= 6
           ? [
-              ['联系房东', 'fix', '26 分钟'],
-              ['先凑合一下', 'dodge', '17 分钟'],
+              ['联系房东', 'fix', '18 分钟'],
+              ['先凑合一下', 'dodge', '9 分钟'],
             ]
           : [
-              ['忍一忍', 'wait', '32 分钟'],
-              ['先避开', 'dodge', '17 分钟'],
-              ['委婉提醒', 'talk', '23 分钟'],
-              ['吵一架', 'fight', '35 分钟 · 冷战两天'],
+              ['忍一忍', 'wait', '24 分钟'],
+              ['先避开', 'dodge', '9 分钟'],
+              ['委婉提醒', 'talk', '15 分钟'],
+              ['吵一架', 'fight', '27 分钟 · 冷战两天'],
             ],
       )
     case 'weekend':
       return choice('难得的周末', '今天没有工作群消息。午饭花 15 元，余额不足就煮面。', [
         ['在家晒被子', 'rest', '疲惫 −12'],
         ['出去逛逛', 'out', '另花 ¥45 · 疲惫 −22'],
-      ])
-    case 'transport':
-      return choice('怎么去公司？', '现在是 ' + clock(s.clock) + '，9 点前要打卡。下车后还得走 6 分钟。', [
-        ['挤地铁', 'metro', '月卡 · 约 48 分钟'],
-        ['打车', 'taxi', '¥48 · 23 分钟'],
       ])
     case 'stop':
       return choice('下一站，科技园', '还要走 6 分钟才能打卡。再刷一会儿手机，小心坐过站。', [
@@ -232,7 +257,7 @@ export function menu(s, key, page = 0) {
     case 'note':
       return choice('书桌便签', '每月 1 号交房租。记得买纸巾。\n还有，别忘了答应自己的那趟旅行。', [
         ['翻开记账本', '@ledger', '¥' + s.cash],
-        ['逛小卖部', '@store'],
+        ['小卖铺送货上门', '@store'],
         ['看看旅行照片', '@travel'],
         ['添加开发者为好友', '@friend', '微信扫码'],
         ['打赏开发者', '@support', '彩蛋 · 微信扫码'],
@@ -246,7 +271,7 @@ export function menu(s, key, page = 0) {
       )
     case 'store':
       return choice(
-        '楼下小卖部',
+        '阿婆小卖铺',
         '余额 ¥' + s.cash + '。每样每天限购一次。',
         [...extras, 'food', 'paper', 'soap', 'treat'].filter((k) => !s.used.includes(k)).map(purchase),
       )
@@ -372,8 +397,125 @@ export function menu(s, key, page = 0) {
     case 'help':
       return choice(
         '在城里过日子',
-        '左下摇杆移动，滑动画面转头。点物件标签自动走近互动，右下按钮推进剧情。电脑可用 WASD 移动、方向键转头、E 互动、回车继续。\n每月 30 天，1 日领薪 3000 元。周末双休，工作日 9 点打卡。疲惫越高，眼前越灰。\n试试翻看书桌便签和电脑收藏夹。',
+        '左下摇杆移动，滑动画面转头。点物件标签自动走近互动，右下按钮推进剧情。电脑可用 WASD 移动、方向键转头、E 互动、回车继续。\n点「附近」查看视野外的地点。出卧室去客厅，洗漱后下楼。路口左边是小卖铺，右边是地铁站。月卡刷闸免费，9 点打卡。\n试试翻看书桌便签和电脑收藏夹。',
         [['知道了', 'close']],
       )
+  }
+}
+
+function neighborhoodStory(s) {
+  const pending = s.phase === 'roommate',
+    wash = s.phase === 'wash',
+    work = s.phase === 'leave'
+  const quiet = s.event === 5 || s.used.includes('quiet')
+  const occupied = pending && s.event === 0
+  const hall = s.flat ? '我的客厅' : '公共客厅'
+  const back = ['back', '回客厅', 'go:lounge', 'door']
+  const home = ['bedroom', '回卧室', 'go:', 'door']
+  const exit = ['outside', '出门上街', pending || wash ? '@rush' : 'go:street', 'door']
+  const bath = ['bath', occupied ? '敲卫生间门' : '卫生间', pending ? '@conflict' : 'go:bathroom', 'door']
+  const shop = ['shop', '阿婆小卖铺', 'go:shop', 'bag']
+  const station = ['station', '进地铁站', 'go:station', 'pin']
+  const info = (place, line, primary, spots, returnTo) => ({
+    place,
+    line,
+    label: primary[1],
+    action: 'spot:' + primary[0],
+    back: returnTo,
+    spots: [...spots, returnTo].filter(Boolean),
+  })
+  switch (s.area) {
+    case 'lounge': {
+      const jie = ['jie', s.cold ? '阿杰 · 冷战' : '室友阿杰', pending ? '@conflict' : '@jie', 'sound']
+      const line = pending
+        ? (s.cold ? '冷战中。' : '') + homeEvents[s.event]
+        : wash
+          ? s.note
+          : work
+            ? '出门左手是小卖铺，右手是地铁站。'
+            : s.flat
+              ? '连沙发都是我一个人的。'
+              : quiet
+                ? '难得清净一会儿。'
+                : s.used.includes('wipe')
+                  ? '茶几干净了。外放还在继续。'
+                  : '阿杰刷着短视频，茶几上的外卖盒又多了一层。'
+      return info(
+        hall,
+        line,
+        pending && !s.flat && s.event < 5 ? jie : pending || wash ? bath : work ? exit : home,
+        [
+          bath,
+          exit,
+          ['fridge', '看看冰箱', '@fridge', 'door'],
+          ...(s.flat
+            ? []
+            : [jie, ...(s.used.includes('wipe') ? [] : [['table', '外卖盒', '@table', 'cup', true]])]),
+        ],
+        home,
+      )
+    }
+    case 'bathroom': {
+      const sink = ['sink', wash ? '洗脸刷牙' : '洗手池', 'rinse', 'cup']
+      const door = back
+      return info(
+        s.flat ? '卫生间' : '公用卫生间',
+        wash
+          ? s.flat
+            ? '洗漱要 8 分钟。一支牙刷，一个杯子。'
+            : '洗漱要 8 分钟。左边是我的牙杯，右边那只……怎么也是我的？'
+          : s.note || '热水器正在艰难工作。',
+        wash ? sink : door,
+        [sink, ['wc', '上厕所', 'wc', 'door'], ['shower', '冲个澡', 'shower', 'cup']],
+        door,
+      )
+    }
+    case 'street': {
+      const door = ['building', '回家', 'go:lounge', 'door']
+      return info(
+        '春和路',
+        work ? '小卖铺隔壁就是 2 号线，坐到科技园约 48 分钟。' : '今天不赶车，去小卖铺转转，或者回家休息。',
+        work ? station : shop,
+        [shop, ...(work ? [station, ['cab', '打车 ¥48', '@cab', 'pin']] : [])],
+        door,
+      )
+    }
+    case 'shop': {
+      const door = ['back', '回街上', 'go:street', 'door']
+      return info(
+        '阿婆小卖铺',
+        '“豆浆还热，吸管自己拿。” 这句话每天都比早安准时。',
+        door,
+        [
+          ['snack', '买早餐', '@breakfast', 'cup'],
+          ['pay', '收银台', '@store', 'wallet'],
+          ['drinks', '饮料架', '@drinks', 'cup'],
+          ['supplies', '日用品', '@store', 'bag'],
+        ],
+        door,
+      )
+    }
+    case 'station': {
+      const gate = ['gate', '刷月卡', 'go:platform', 'wallet']
+      return info(
+        '春和路站 · 站厅',
+        '月卡已经扣过钱了。找亮绿灯的闸机，往科技园方向走。',
+        gate,
+        [gate, ['map', '线路图', '@map', 'note']],
+        ['back', '出站', 'go:street', 'door'],
+      )
+    }
+    case 'platform': {
+      const train = ['train', '挤上地铁', 'metro', 'door']
+      return info(
+        '2 号线 · 站台',
+        s.used.includes('queue')
+          ? '下一班到了，车门就在面前。'
+          : '列车到站。要么现在挤进去，要么再等 6 分钟。',
+        train,
+        [train, ...(s.used.includes('queue') ? [] : [['queue', '等下一班', 'queue', 'tired']])],
+        ['back', '回站厅', 'go:station', 'door'],
+      )
+    }
   }
 }

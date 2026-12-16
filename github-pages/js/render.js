@@ -30,9 +30,16 @@ void main(){
 const model = `
 attribute vec3 position,rgb;
 attribute float material;
+uniform vec2 opening;
 void main(){
   world=position; color=rgb; kind=material;
-  vec3 v=view*(position-eye);
+  if(material>9.){
+    kind=0.;
+    float panel=material-opening.x;
+    if(abs(panel)<.1)world.x-=opening.y;
+    if(abs(panel-1.)<.1)world.x+=opening.y;
+  }
+  vec3 v=view*(world-eye);
   gl_Position=vec4(v.xy/scale,v.z*1.001-.066,v.z);
 }`
 const shade = `
@@ -101,7 +108,7 @@ function link(gl, vs, fs) {
   gl.linkProgram(p)
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p))
   const result = { p }
-  for (const key of ['view', 'eye', 'scale', 'light']) result[key] = gl.getUniformLocation(p, key)
+  for (const key of ['view', 'eye', 'scale', 'light', 'opening']) result[key] = gl.getUniformLocation(p, key)
   return result
 }
 
@@ -150,6 +157,7 @@ export function renderer(canvas, overlay) {
     full()
     gl.enable(gl.DEPTH_TEST)
     bindProgram(geo)
+    gl.uniform2f(geo.opening, world.opening?.id || 0, world.opening?.gap || 0)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     if (active !== world) {
       active = world
