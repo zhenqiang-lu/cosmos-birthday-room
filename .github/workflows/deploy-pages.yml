@@ -1,4 +1,4 @@
-name: Deploy Moonbay to GitHub Pages
+name: Deploy Salary 3000 to GitHub Pages
 
 on:
   push:

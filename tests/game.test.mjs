@@ -1,99 +1,146 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { clear, connected, distance, names, obstacles, route, shore } from '../github-pages/js/world.js'
-import Game, { seaWarning } from '../github-pages/js/game.js'
+import test from 'node:test'
+import { act, advance, newGame, task, weekend } from '../github-pages/js/game.js'
+import { story, menu, scene } from '../github-pages/js/story.js'
 
-function start() {
-  const g = new Game({play(){}}, () => {})
-  g.update(0,780,360)
-  return g
+function office(s) {
+  act(s, 'wake')
+  act(s, 'ready')
+  act(s, 'talk')
+  act(s, 'metro')
+  assert.equal(s.phase, 'metro')
+  assert.match(story(s).line, /送上了车/)
+  act(s, 'arrive')
+  assert.equal(s.phase, 'desk')
 }
-function advance(g,seconds) {
-  for (let i = 0; i < seconds*30; i++) g.update(1/30,780,360)
+function work(s) {
+  while (s.phase === 'desk' || s.phase === 'lunch') act(s, s.phase === 'desk' ? 'done' : 'meal')
 }
-
-test('60 件物资均在岛上且可绕行到达', () => {
-  const g = start()
-  assert.equal(g.items.length,60)
-  for (const item of g.items) {
-    const path = route(g.player,item)
-    assert.ok(path.length && clear(item))
-    let last = g.player
-    for (const q of path) {
-      assert.ok(connected(last,q))
-      last = q
+test('1 号发薪并自动记账，存档重载和打开工资单不会重复入账', () => {
+  const s = newGame(42)
+  assert.equal(s.cash, 1530)
+  assert.deepEqual(
+    s.ledger.map((r) => r.amount),
+    [3000, -1200, -150, -120],
+  )
+  act(s, 'wake')
+  assert.equal(s.phase, 'salary')
+  const saved = JSON.parse(JSON.stringify(s))
+  assert.match(menu(saved, 'salary').title, /3000/)
+  assert.equal(saved.cash, 1530)
+  assert.equal(saved.ledger.length, 4)
+})
+test('合租冷战、迟到、漏站、摸鱼和选错报表都有代价', () => {
+  const s = newGame(7)
+  for (const a of ['wake', 'ready', 'fight', 'metro', 'scroll', 'scroll', 'arrive']) act(s, a)
+  assert.equal(s.late, true)
+  assert.equal(s.cold, 3)
+  assert.match(s.note, /迟到/)
+  const n = s.tasks,
+    start = s.clock
+  act(s, 'water')
+  act(s, 'water')
+  act(s, 'wrong')
+  assert.equal(s.clock, start + 8 + 15)
+  assert.equal(s.tasks, n)
+  const [, , a, b, correct] = task(s)
+  assert.notEqual(a, b)
+  assert.equal(menu(s, 'work').options[correct][1], 'done')
+})
+test('加班不计薪、末班车后打车、次日起床疲惫', () => {
+  const s = newGame(3)
+  office(s)
+  work(s)
+  assert.equal(s.phase, 'boss')
+  assert.match(menu(s, 'boss').body, /大家都理解一下/)
+  const cash = s.cash
+  act(s, 'stay')
+  assert.equal(scene(s), 'late')
+  act(s, 'water')
+  while (s.phase === 'overtime') act(s, 'done')
+  assert.ok(s.overtime >= 210)
+  assert.equal(s.overtime, s.clock - 1080)
+  assert.equal(s.cash, cash)
+  if (s.clock < 1380) s.clock = 1380
+  act(s, 'ride')
+  assert.equal(s.cash, cash - 56)
+  act(s, 'meal')
+  act(s, 'sleep')
+  assert.equal(s.day, 2)
+  assert.ok(s.fatigue > 25)
+  assert.equal(s.streak, 1)
+})
+test('拒绝加班后下个工作日增加工作量', () => {
+  const s = newGame(21)
+  office(s)
+  work(s)
+  const n = JSON.parse(JSON.stringify(s))
+  act(s, 'stand')
+  act(n, 'decline')
+  for (const state of [s, n]) {
+    assert.equal(state.overtime, 0)
+    for (const a of ['ride', 'meal', 'sleep', 'wake']) act(state, a)
+    if (state.phase === 'roommate') act(state, 'dodge')
+    act(state, 'metro')
+    act(state, 'arrive')
+  }
+  assert.equal(s.tasks, n.tasks + 1)
+  assert.equal(s.burden, 0)
+})
+test('首月到新月的模拟，长期搬家、晋升、辞职和周末', () => {
+  const s = newGame(27)
+  office(s)
+  work(s)
+  act(s, 'decline')
+  for (const a of ['ride', 'meal', 'sleep']) act(s, a)
+  let weekends = 0
+  for (let m = 1; m <= 10; m++) {
+    if (m !== 1) {
+      assert.equal(s.phase, 'salary')
+      assert.equal(s.ledger[0].amount, 3000)
+      assert.equal(s.ledger[1].amount, -1200)
+      if (weekend(s)) weekends++
+      act(s, 'ready')
+      if (s.phase === 'roommate') act(s, 'dodge')
+      if (s.phase === 'rest') act(s, 'rest')
+      else {
+        act(s, 'metro')
+        act(s, 'arrive')
+        work(s)
+        if (s.phase === 'boss') act(s, 'decline')
+        act(s, 'ride')
+      }
+      act(s, 'meal')
+      act(s, 'sleep')
     }
-    assert.equal(last,item)
+    for (let i = 0; i < 5; i++) advance(s, false)
+    assert.equal(s.phase, 'summary')
+    assert.equal(s.records.length, m)
+    assert.equal(s.cash, s.opening + s.ledger.reduce((v, r) => v + r.amount, 0))
+    if (m < 10) act(s, 'next')
   }
+  assert.ok(weekends)
+  assert.ok(s.cash >= 4500)
+  const resign = structuredClone(s)
+  act(resign, 'quit')
+  assert.equal(resign.phase, 'end')
+  act(s, 'move')
+  assert.equal(scene(s), 'flat')
+  s.totalOT = 3600
+  act(s, 'promote')
+  assert.ok(s.promoted)
+  act(s, 'next')
+  assert.deepEqual(
+    s.ledger.map((i) => i.amount),
+    [3000, -1700, -150, -120],
+  )
+  act(s, 'ready')
+  assert.notEqual(s.phase, 'roommate')
 })
-
-test('六种物资可拾取、选中、丢弃并再次拾取，物品数量不变', () => {
-  names.forEach((name,type) => {
-    const g = start()
-    g.items[0].type = type
-    const it = g.focus
-    g.take(it)
-    g.take(it)
-    assert.equal(g.bag.length,1)
-    g.inventory()
-    assert.equal(g.selected,type)
-    g.drop()
-    assert.equal(g.bag.length,0)
-    advance(g,0.4)
-    assert.equal(g.focus.id,it.id)
-    g.take(g.focus)
-    assert.equal(g.bag.length,1)
-    assert.equal(g.items.length,59)
-  })
-})
-
-test('摇杆朝海行走时禁止出海并显示指定提示', () => {
-  const g = start()
-  g.player.yaw = -Math.PI/2
-  g.stick.y = -1
-  advance(g,5)
-  assert.equal(g.toast,seaWarning)
-  assert.ok(shore(g.player.x,g.player.z) >= 0.45)
-})
-
-test('树干和石块阻挡移动，遮挡拾取视线', () => {
-  for (const type of ['palm','rock']) {
-    const g = start()
-    const o = obstacles.find(o => o.type === type && o.h > 1.5 && o.r < 1.6 &&
-      clear({x:o.x,z:o.z+o.r+0.7}) && clear({x:o.x,z:o.z-o.r-0.4}))
-    assert.ok(o)
-    Object.assign(g.player,{x:o.x,z:o.z+o.r+0.7,yaw:0,pitch:-0.4})
-    g.items = [{type:0,x:o.x,z:o.z-o.r-0.4,id:1}]
-    g.stick.y = -1
-    advance(g,1.5)
-    assert.ok(distance(g.player,o) >= o.r+0.29)
-    assert.ok(g.player.z > o.z)
-    assert.equal(g.focus,undefined)
-  }
-})
-
-test('屏幕点地反投影、自动行走与摇杆接管', () => {
-  const g = start(), target = {x:0,z:-3}
-  const {x,y} = g.camera.project(target,0)
-  g.tap(x,y,780,360)
-  assert.ok(g.path.length)
-  advance(g,4)
-  assert.ok(distance(g.player,target)<0.12)
-  g.path = route(g.player,{x:0,z:6})
-  g.stick.x = 1
-  advance(g,0.1)
-  assert.equal(g.path.length,0)
-})
-
-test('远处和身后的物品不可拾取，背包打开时停止移动', () => {
-  const g = start()
-  g.take(g.items[1])
-  g.turn(540,0,360)
-  advance(g,0.2)
-  assert.equal(g.focus,undefined)
-  assert.equal(g.bag.length,0)
-  g.stick.y = -1
-  g.inventory()
-  advance(g,1)
-  assert.equal(g.player.z,6)
+test('两张微信码独立展示，不触发游戏消费', () => {
+  const s = newGame(10)
+  const options = menu(s, 'note').options
+  assert.equal(options.find(([t]) => t === '打赏开发者')[1], '@support')
+  assert.equal(options.find(([t]) => t === '添加开发者为好友')[1], '@friend')
+  assert.equal(s.cash, 1530)
 })

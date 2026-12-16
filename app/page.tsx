@@ -6,13 +6,13 @@ import { mountGame } from "../github-pages/js/main.js";
 export default function Home() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (canvas.current) return mountGame(canvas.current, (key: string) => `/assets/audio/${key}.wav`);
+    if (canvas.current) return mountGame(canvas.current, "/assets/");
   }, []);
 
   return (
     <main>
-      <canvas ref={canvas} aria-label="月牙湾 · 孤岛漫游" />
-      <p role="status">正在抵达月牙湾…</p>
+      <canvas ref={canvas} aria-label="月薪三千 · 打工人模拟器" />
+      <p role="status">闹钟响了…</p>
     </main>
   );
 }

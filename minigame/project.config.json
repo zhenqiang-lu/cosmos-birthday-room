@@ -1,0 +1,10 @@
+{
+  "description": "月薪三千 · 打工人模拟器",
+  "compileType": "game",
+  "appid": "touristappid",
+  "projectname": "salary3000",
+  "setting": {
+    "es6": true,
+    "minified": true
+  }
+}

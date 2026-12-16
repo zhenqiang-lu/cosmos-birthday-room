@@ -1,55 +1,53 @@
-# 月牙湾 · 孤岛漫游 H5
+# 月薪三千 · 打工人模拟器
 
-## 静态服务器部署
+一款第一人称图像叙事小游戏。用手指或鼠标拖动画面环顾，点空处走近、再点空处退回。电脑、文件和水杯旁的光点可以点按靠近，点标签互动。横屏能看到更多场景，窄屏可以左右滑动。
 
-把 `github-pages/` **里面的文件和目录**一起上传到站点根目录或任意子目录。入口是 `index.html`，无需 Node.js、数据库、微信 SDK 或构建步骤。
+## 开始游戏
 
-```text
-index.html
-styles.css
-js/
-assets/
-  icon.png
-  audio/
-```
+- 首次点击「起床洗漱」可以取名字。右上角齿轮可改名、关闭晃动、查看说明或清空存档。浏览器也支持回车推进、Esc 关闭面板。
+- 点钱包打开流水账，点右上角笔记本查看长期目标。第 2 天起，清晨点左上角时间可以选择加班策略，按日模拟最多 7 天，到月底自动停下。
+- 在出租屋点「书桌便签」，可以翻账本、买东西、看旅行照片，也能找到「添加开发者为好友」和「打赏开发者」。公司电脑的浏览器收藏夹也有好友入口。
+- 两个彩蛋分别展示随包附带的原始微信二维码。打赏由玩家在游戏外自愿完成，不发放道具，也不修改游戏存款。发布包中会包含这两张图片。
+- 游戏保存在当前设备的本地存储，键名为 `salary3000-v1`。不同域名、浏览器、离线文件和微信小游戏的存档相互独立。
 
-资源使用相对路径。例如部署到 `/moonbay/` 后，访问 `https://example.com/moonbay/`。服务器应使用目录默认页 `index.html`，并为 `.js` 文件返回 JavaScript MIME 类型。避免把脚本和声音的请求重写到 HTML 页面。
+## 规则
 
-本地预览可从仓库根目录启动静态服务。
+每月 30 天，首日实发 3000 元，扣除合租房租 1200 元、水电 150 元和通勤月卡 120 元。首日打开游戏时，这四笔已经记入账本。周一至周五 9 点打卡，18 点下班，多数工作日会收到加班消息。加班没有加班费和调休。连续加班会影响次日疲惫、独白与画面。遇上晚归，23 点后优先打车，没钱时等夜班公交。
+
+月底查看收支和目标。存款达到 2400 元可搬进单人公寓，次月房租变成 1700 元。存够 4500 元可辞职旅行。累计加班 60 小时可接受晋升，职级和任务量增加，月薪保持 3000 元。连续两个月结余不超过 100 元可解锁「合租常驻客」。
+
+## 本地运行与打包
+
+静态网页在 `github-pages/`，可放在网站根目录或子目录，保留相对路径。原有 GitHub Pages 工作流在 main 推送后发布该目录。可用以下命令在本机预览。
 
 ```sh
 python3 -m http.server 8080 --directory github-pages
 ```
 
-打开 [本地游戏](http://localhost:8080/)。浏览器通过 HTTP 加载 ES 模块和声音，直接双击 HTML 文件可能无法运行。
-
-用以下命令从仓库根目录制作部署包。
-
-```sh
-mkdir -p outputs
-(cd github-pages && zip -X ../outputs/moonbay-h5.zip index.html styles.css js/*.js assets/icon.png assets/audio/*.wav)
-```
-
-原有 GitHub Pages 工作流同样发布 `github-pages/`。
-
-## 玩法
-
-- 拖动画面转头，左下角摇杆或点击地面行走。电脑可以用 WASD。
-- 靠近物品后，点物品或拾取提示，也可以按 E。
-- 点右下角背包或按 B，选择物品后点丢弃。物品留在地面，可以再次拾取。
-- 右上角问号打开操作指南。支持全屏的浏览器还会显示全屏开关。
-- 第一次操作后开启声音，左上角可静音。页面切到后台时暂停。
-- 存档保存在浏览器当前站点的 localStorage 中，键名为 `moonbay-v1`。位置、背包、地面物品和静音偏好会保留，不跨设备同步。
-
-## 应用开发
-
-游戏逻辑、WebGL 场景和界面在 `github-pages/js/`，静态入口是 `boot.js`。原项目的应用首页 `app/page.tsx` 复用同一个 `mountGame`。可使用 Node.js 22.13+ 和 npm 运行应用构建和测试。
+打开 [本地游戏](http://127.0.0.1:8080/)。应用首页和打包工具使用 Node.js 22.13+ 和 npm。
 
 ```sh
 npm ci
 npm run dev
+npm run build:offline
+npm run build:wechat
 npm test
 npm run lint
 ```
 
-`npm test` 会执行生产构建，并验证首页渲染、资源、物品拾放、寻路、碰撞与海岸限制。仅部署静态站点时直接使用上方的静态目录。
+- 离线版为 `outputs/salary3000.html`，包含全部图片、音效和脚本，可直接用桌面浏览器打开。
+- 微信开发者工具选择「小游戏」，导入 `outputs/wechat-game/`。默认使用游客配置，正式发布需换成自己的小游戏 AppID。入口使用微信画布、触摸、音频、输入弹窗和本地缓存接口，不依赖 WebView。
+- 静态版和微信版可以用以下命令打包。
+
+```sh
+(cd github-pages && zip -X ../outputs/salary3000-h5.zip index.html styles.css js/*.js assets/*.jpg assets/*.png assets/audio/*.wav)
+(cd outputs/wechat-game && zip -X ../salary3000-wechat.zip game.js game.json project.config.json assets/*.jpg assets/*.png assets/audio/*.wav)
+```
+
+## 文件
+
+- `github-pages/js/game.js` 管理时间、经济、工作和随机事件，`story.js` 提供剧情与选项。
+- `paint.js` 与 `run.js` 管理 Canvas 2D 绘制、镜头和交互。场景是可平移和放大的 1672 × 941 原画。
+- `main.js` 和 `minigame/entry.js` 分别适配浏览器和微信。
+- [宣传主图](art/promo.jpg) 和 [原画提示词](art/prompts.md) 保存在 `art/`。
+- 自动化测试覆盖游戏规则、静态资源、应用首页和模拟微信接口。微信真机效果仍需在对应设备上验证。
