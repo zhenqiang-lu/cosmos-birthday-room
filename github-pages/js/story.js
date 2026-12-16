@@ -86,47 +86,39 @@ export function story(s) {
   if (['room', 'night', 'flat'].includes(scene(s)) && !['summary', 'salary'].includes(s.phase)) {
     const evening = s.clock >= 1080
     spots = [
+      ['window', evening ? '睡前听歌' : '窗边发呆', evening ? 'music' : 'window', evening ? 'music' : 'leaf'],
+      ['note', '书桌便签', '@note', 'note'],
       [
-        0.255,
-        0.353,
-        evening ? '睡前听歌' : '窗边发呆',
-        evening ? 'music' : 'window',
-        evening ? 'music' : 'leaf',
-      ],
-      [0.565, 0.363, '书桌便签', '@note', 'note'],
-      [
-        0.846,
-        0.46,
+        'bath',
         evening ? '小卖部' : s.phase === 'leave' ? '出门' : s.flat ? '小卖部' : '卫生间',
         evening ? '@store' : s.phase === 'leave' ? '@transport' : s.flat ? '@store' : '@door',
         evening ? 'bag' : 'door',
       ],
-      [0.486, 0.527, '', '@ledger'],
-      [0.153, 0.69, '', 'bed'],
-      [0.663, 0.466, '', 'fan'],
-      [0.054, 0.27, '', '@travel'],
+      ['ledger', '记账本', '@ledger', 'book', true],
+      ['bed', '躺一会', 'bed', 'moon', true],
+      ['fan', '吹风扇', 'fan', 'leaf', true],
+      ['travel', '旅行照片', '@travel', 'pin', true],
     ]
-    if (s.flat) spots = spots.slice(0, 3)
   } else if (s.phase === 'metro')
     spots = [
-      [0.49, 0.635, '刷会手机', 'scroll', 'phone'],
-      [0.75, 0.2, '看看站点', '@stop', 'pin'],
+      ['scroll', '刷会手机', 'scroll', 'phone'],
+      ['stop', '看看站点', '@stop', 'pin'],
     ]
   else if (s.phase === 'desk' || after)
     spots = [
-      [0.21, 0.28, '窗边发呆', 'window', 'leaf'],
-      [0.52, 0.58, '电脑', '@pc', 'screen'],
-      [0.775, 0.67, '接杯热水', 'water', 'cup'],
-      [0.1, 0.635, '整理文件', '@work', 'note'],
-      [0.704, 0.607, '', '@memo'],
+      ['window', '窗边发呆', 'window', 'leaf'],
+      ['pc', '电脑', '@pc', 'screen'],
+      ['water', '接杯热水', 'water', 'cup'],
+      ['file', '整理文件', '@work', 'note'],
+      ['memo', '备忘录', '@memo', 'note', true],
     ]
-  else if (s.phase === 'dusk') spots = [[0.57, 0.5, '看看晚霞', 'sunset', 'sun']]
+  else if (s.phase === 'dusk') spots = [['sunset', '看看晚霞', 'sunset', 'sun']]
   return {
     place,
     line,
     label,
     action,
-    spots: spots.filter(([, , , id]) => !s.used.includes(id) || id === 'scroll'),
+    spots: spots.filter(([, , id]) => !s.used.includes(id) || id === 'scroll'),
   }
 }
 const choice = (title, body, options, rows = []) => ({ title, body, options, rows })
@@ -380,7 +372,7 @@ export function menu(s, key, page = 0) {
     case 'help':
       return choice(
         '在城里过日子',
-        '拖动画面环顾，点场景走近，再点空处退回。点光标走近物件，黄色按钮推进时间。\n每月 30 天，1 日领薪 3000 元。周末双休，工作日 9 点打卡。疲惫越高，眼前越灰。\n试试翻看书桌便签和电脑收藏夹。',
+        '左下摇杆移动，滑动画面转头。点物件标签自动走近互动，右下按钮推进剧情。电脑可用 WASD 移动、方向键转头、E 互动、回车继续。\n每月 30 天，1 日领薪 3000 元。周末双休，工作日 9 点打卡。疲惫越高，眼前越灰。\n试试翻看书桌便签和电脑收藏夹。',
         [['知道了', 'close']],
       )
   }

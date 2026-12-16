@@ -39,7 +39,12 @@ export function mountGame(canvas, base) {
   const status = canvas.parentElement.querySelector('[role="status"]')
   let left = 0,
     top = 0
+  const world = document.createElement('canvas')
+  world.className = 'world'
+  world.setAttribute('aria-hidden', 'true')
+  canvas.before(world)
   const game = run(canvas, {
+    world,
     asset,
     prompt,
     load: (k) => localStorage.getItem(k),
@@ -93,6 +98,7 @@ export function mountGame(canvas, base) {
     },
     dispose() {
       for (const a of Object.values(sounds)) a.pause()
+      world.remove()
       dialog?.remove()
       qr?.remove()
     },
@@ -115,11 +121,19 @@ export function mountGame(canvas, base) {
   on(window, 'keydown', (e) => {
     if (!dialog && !e.repeat) game.key(e.key)
   })
+  on(window, 'keyup', (e) => game.key(e.key, false))
+  on(window, 'blur', () => game.release())
+  on(canvas, 'lostpointercapture', (e) => game.input('cancel', 0, 0, e.pointerId))
+  on(world, 'webglcontextlost', (e) => {
+    e.preventDefault()
+    game.pause(true)
+  })
+  on(world, 'webglcontextrestored', () => game.restore())
   for (const type of ['down', 'move', 'up', 'cancel']) {
     on(canvas, 'pointer' + type, (e) => {
-      if (!e.isPrimary || e.button > 0) return
+      if (e.button > 0) return
       if (type === 'down') canvas.setPointerCapture(e.pointerId)
-      const hit = game.input(type, e.clientX - left, e.clientY - top)
+      const hit = game.input(type, e.clientX - left, e.clientY - top, e.pointerId)
       canvas.style.cursor = hit ? 'pointer' : e.buttons ? 'grabbing' : 'grab'
     })
   }

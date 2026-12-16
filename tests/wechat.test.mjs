@@ -18,6 +18,8 @@ test('微信小游戏包可在模拟接口下通过触摸打开两个彩蛋、�
   const files = new Set()
   const context = new Proxy(
     {
+      getShaderParameter: () => true,
+      getProgramParameter: () => true,
       fillText: (t) => labels.push(t),
       createLinearGradient: () => ({ addColorStop: noop }),
       measureText: (t) => ({ width: t.length * 16 }),
@@ -55,7 +57,19 @@ test('微信小游戏包可在模拟接口下通过触摸打开两个彩蛋、�
     onShow: noop,
     onHide: noop,
   }
-  vm.runInNewContext(outputFiles[0].text, { wx, requestAnimationFrame: noop })
+  let frame,
+    now = 0
+  vm.runInNewContext(outputFiles[0].text, {
+    wx,
+    requestAnimationFrame: (fn) => {
+      frame = fn
+    },
+    Date: { now: () => now },
+  })
+  const advance = () => {
+    now += 16
+    frame()
+  }
   const click = (clientX, clientY) => {
     labels.length = 0
     const e = { changedTouches: [{ clientX, clientY }] }
@@ -63,6 +77,7 @@ test('微信小游戏包可在模拟接口下通过触摸打开两个彩蛋、�
     end(e)
   }
   click(477, 94)
+  for (let n = 0; n < 125; n++) advance()
   assert.ok(labels.includes('打赏开发者'))
   click(422, 315)
   assert.ok(files.has('assets/support.jpg'))
@@ -71,7 +86,7 @@ test('微信小游戏包可在模拟接口下通过触摸打开两个彩蛋、�
   assert.ok(files.has('assets/friend.jpg'))
   click(20, 20)
   click(20, 20)
-  click(707, 337)
+  click(748, 328)
   assert.equal(save.name, '小路')
   assert.equal(save.phase, 'salary')
   assert.equal(save.cash, 1530)

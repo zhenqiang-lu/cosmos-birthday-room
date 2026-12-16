@@ -1,5 +1,5 @@
 import { clamp, clock } from './game.js'
-import { date, menu, scene, story } from './story.js'
+import { date, menu, story } from './story.js'
 
 const ink = '#38261c',
   milk = '#fff7df',
@@ -225,118 +225,65 @@ export function painter(c) {
     box(x, y, w, h, h / 2, hover ? '#5c412a' : glass, hover ? gold : rim, 1.2)
   }
   return function paint(ui, time) {
-    const { w, h, state: s, images, cam, hits, hover, panel } = ui
+    const { w, h, state: s, images, hits, hover, panel } = ui
     const short = h < 570,
-      narrow = w < 700,
       mobile = w < 550
     c.lineJoin = c.lineCap = 'round'
     const act = (id, x, y, width, height) => hits.push({ id, x, y, width, height })
-    const t = s.slow ? 0 : time / 1000
-    const name = scene(s)
-    const img = images[name]
-    const bw = Math.max(w, h * 1.777) * cam.zoom,
-      bh = bw / 1.777
-    const left = clamp(w / 2 - cam.x * bw, w - bw, 0),
-      top = clamp(h / 2 - cam.y * bh, h - bh, 0)
-    ui.frame = { left, top, bw, bh }
-    if (img) c.drawImage(img, left, top, bw, bh)
-    else {
-      c.fillStyle = ink
-      c.fillRect(0, 0, w, h)
-      text('转场中…', w / 2, h / 2, 16, milk, 500, 'center')
-    }
+    const info = story(s)
+    const pad = mobile ? 14 : short ? 18 : 30
     const shade = c.createLinearGradient(0, 0, 0, h)
-    shade.addColorStop(0, 'rgba(32,17,9,.33)')
-    shade.addColorStop(0.24, 'rgba(32,17,9,0)')
-    shade.addColorStop(0.63, 'rgba(32,17,9,0)')
-    shade.addColorStop(1, 'rgba(25,12,9,.46)')
+    shade.addColorStop(0, '#25140b55')
+    shade.addColorStop(0.22, '#25140b00')
+    shade.addColorStop(0.68, '#25140b00')
+    shade.addColorStop(1, '#24160d70')
     c.fillStyle = shade
     c.fillRect(0, 0, w, h)
     if (s.fatigue > 45 || s.streak >= 2) {
       c.fillStyle = 'rgba(43,49,61,' + clamp((s.fatigue - 45) * 0.004 + s.streak * 0.019, 0, 0.32) + ')'
       c.fillRect(0, 0, w, h)
     }
-    if (name === 'flat' && s.clock >= 1080) {
-      c.fillStyle = '#24235183'
-      c.fillRect(0, 0, w, h)
-    }
-    if (name === 'room' && !s.slow)
-      for (let i = 0; i < 36; i++) {
-        dot(
-          left + bw * (0.1 + ((i * 0.157) % 0.5) + 0.008 * Math.sin(i + t * 0.3)),
-          top + bh * ((i * 0.365 - t * 0.009 + 5000) % 1),
-          0.7 + (i % 3) * 0.45,
-          '#fffbc080',
-        )
-      }
-    const info = story(s)
-    const pad = mobile ? 14 : short ? 18 : 30
-    const cardW = Math.min(1020, w - pad * 2),
-      cardX = (w - cardW) / 2
-    const fs = mobile ? 15 : short ? 16 : 18
-    const sticker = mobile ? 78 : narrow ? 90 : short ? 96 : 124
-    const ix = cardX + (mobile ? 4 : 12)
-    const tx = ix + sticker + (mobile ? 4 : 12)
-    const btnW = mobile ? cardW - 32 : narrow ? 154 : short ? 180 : 214,
-      btnH = mobile ? 46 : short ? 53 : 64
-    const bx = cardX + cardW - btnW - (mobile ? 16 : short ? 18 : 28)
-    const lw = mobile ? cardW - 34 : bx - tx - 12
-    const lines = wrap(info.line, lw, fs)
-    const cardH = (mobile ? 177 : narrow ? 147 : short ? 99 : 122) + Math.max(0, lines.length - 2) * (fs + 5)
-    const bottom = h - (short ? 18 : mobile ? 24 : 36),
-      cy = bottom - cardH
-    // World-space interaction points stay fixed to objects when panning.
-    for (const [nx, ny, label, id, sym] of info.spots) {
-      const x = left + bw * nx,
-        y = top + bh * ny
-      if (x < 8 || x > w - 8 || y < (mobile ? 110 : short ? 56 : 86) || y > cy - 12) continue
-      const near = ['@pc', 'water', '@work'].includes(id) && cam.zoom < 1.19
-      if (!label || near) {
-        if (!near && cam.zoom < 1.13) continue
-        dot(x, y, 7, '#fff9dce0', ink)
-        dot(x, y, 12, null, milk, 1.2)
-        act(near ? 'near:' + id : id, x - 25, y - 25, 50, 50)
-        continue
-      }
-      const active = hover === id
-      const r = mobile ? 10 : 12
-      const dh = mobile ? 34 : 38,
-        dw = (mobile ? 15 : 16) * label.length + 52
-      const px = clamp(x - dw / 2, 8, w - dw - 8)
-      const py = Math.max(
-        mobile ? 113 : short ? 62 : 93,
-        y - dh - (short ? 25 : 34) + Math.sin(t * 1.7 + nx * 9) * 2,
+    const small = w < 780
+    const r = mobile ? 59 : short ? 64 : 76
+    const jx = r + pad + (mobile ? 9 : short ? 15 : 33),
+      jy = h - r - (mobile ? 34 : short ? 32 : 54)
+    Object.assign(ui.stick, { x: jx, y: jy, r: r * 0.68 })
+    const fs = small ? 15 : short ? 16 : 17
+    const cw = small ? Math.min(w - pad * 2, 510) : Math.min(590, w - 492)
+    const cx = (w - cw) / 2
+    const lines = wrap(info.line, cw - (small ? 90 : 116), fs)
+    const ch = (small ? 61 : 66) + (fs + 5) * lines.length
+    const cy = small ? jy - r - ch - 25 : jy - ch * 0.5 + 13
+    const markers = []
+    for (const marker of ui.markers.slice().sort((a, b) => a.distance - b.distance)) {
+      const { x, y, label, id, sym, close } = marker
+      if (y < (mobile ? 121 : 75) || y > h - 36 || (y > cy - 4 && x > cx - 5 && x < cx + cw + 5)) continue
+      const selected = ui.closest === marker
+      const action = 'spot:' + id
+      const active = hover === action || selected
+      const size = mobile ? 14 : 16
+      const dw = label.length * size + 50,
+        dh = mobile ? 32 : 37
+      const px = clamp(x - dw / 2, 7, w - dw - 7),
+        py = y - dh - (short ? 22 : 29)
+      const overlap = markers.some(
+        ([mx, my, mw]) => Math.abs(py - my) < dh + 20 && px < mx + mw + 9 && px + dw + 9 > mx,
       )
-      if (y - py < dh + 10) {
-        dot(x, y, 7, milk, ink)
-        act(id, x - 20, y - 20, 40, 40)
-        continue
+      if (!overlap && py > (mobile ? 105 : short ? 60 : 87)) {
+        stroke('#30241666', 3, x, py + dh, x, y - 6)
+        stroke(milk, 1.6, x, py + dh, x, y - 7)
+        pill(px, py, dw, dh, active)
+        icon(sym, px + 20, py + dh * 0.5, 18, gold)
+        text(label, px + 36, py + dh * 0.5, size, milk)
+        markers.push([px, py, dw])
+        act(action, px, py, dw, dh + 6)
       }
-      stroke('#24170c82', 3, x, py + dh - 1, x, y - 8)
-      stroke(milk, 1.5, x, py + dh - 1, x, y - 8)
-      dot(x, y, r + 3.5 + Math.sin(t * 3 + nx * 6) * 2, '#ffe69b35')
-      dot(x, y, r, '#422e1d80', active ? gold : milk, 1.8)
-      dot(x, y, r * 0.48, active ? gold : '#fff8dc')
-      pill(px, py, dw, dh, active)
-      icon(sym, px + 21, py + dh / 2, 18, '#ffda87')
-      text(label, px + 37, py + dh / 2 + 0.5, mobile ? 15 : 16, milk)
-      act(id, px - 3, py - 5, dw + 6, dh + 10)
-      act(id, x - 22, py + dh, 44, y + 24 - py - dh)
+      dot(x, y, close ? 11 : 9, '#3925158f', active ? gold : milk, 1.7)
+      dot(x, y, close ? 5 : 4, active ? gold : milk)
+      act(action, x - 21, y - 21, 42, 42)
     }
-    if (bw > w * 1.38 && info.spots.length) {
-      for (const side of [-1, 1]) {
-        if (side < 0 ? left > -8 : left + bw < w + 8) continue
-        const xx = side < 0 ? 25 : w - 25,
-          yy = cy - 56
-        pill(xx - 18, yy - 18, 36, 36)
-        stroke(milk, 2.5, xx - side * 3, yy - 7, xx + side * 4, yy, xx - side * 3, yy + 7)
-        act(side < 0 ? 'panLeft' : 'panRight', xx - 24, yy - 24, 48, 48)
-      }
-      if (!ui.looked && s.phase === 'wake') {
-        pill(w / 2 - 69, cy - 72, 138, 32)
-        text('左右滑动环顾房间', w / 2, cy - 56, 14, milk, 500, 'center')
-      }
-    }
+    // Small reticle remains fixed while the view pivots.
+    dot(w / 2, h / 2, 3.4, '#fffbee', '#33251c99', 1.6)
     // Status strip
     const barY = pad,
       barH = mobile ? 40 : short ? 44 : 52
@@ -403,33 +350,40 @@ export function painter(c) {
       icon(sym, x, mid, mobile ? 21 : 25)
       act(id, x - rad - 2, mid - rad - 2, rad * 2 + 4, rad * 2 + 4)
     })
-    // Paper dialogue, with an alarm sticker that sits just above its edge.
-    paper(cardX, cy, cardW, cardH)
-    const iy = cy + (mobile ? -10 : narrow ? 5 : (cardH - sticker * 0.91) * 0.5 - 7)
-    if (images.icon) c.drawImage(images.icon, ix, iy, sticker, sticker * 0.91)
-    const ty = cy + (mobile ? 30 : short ? 29 : 38)
-    const by = mobile ? bottom - btnH - 15 : cy + (cardH - btnH) / 2 - 2
-    const heading = mobile ? 18 : short ? 19 : 22
-    const titleW = info.place.length * heading + 30
-    stroke('#ffd478', 9, tx + 1, ty + 8, tx + titleW, ty + 6)
-    icon('pin', tx + 10, ty - 1, heading, '#984226')
-    text(info.place, tx + 26, ty, heading, ink, 800)
-    lines.forEach((v, i) =>
-      text(
-        v,
-        mobile ? cardX + 18 : tx,
-        cy + (mobile ? 70 : short ? 57 : 72) + (lines.length === 1 && !mobile ? 3 : 0) + i * (fs + 5),
-        fs,
-        '#513d31',
-        500,
-        'left',
-        lw,
-      ),
-    )
+    // A fixed-base thumbstick. The second touch remains free for looking around.
+    dot(jx, jy, r + 3, '#281a123d', '#291b154d', 1.5)
+    dot(jx, jy, r, '#251b17a3', '#fff8dfb0', 2)
+    dot(jx, jy, r * 0.68, null, '#fff5d94d', 1.3)
+    for (let i = 0; i < 4; i++) {
+      c.save()
+      c.translate(jx, jy)
+      c.rotate(i * Math.PI * 0.5)
+      stroke('#fff4d9cf', 2.8, -6, -r + 17, 0, -r + 11, 6, -r + 17)
+      c.restore()
+    }
+    const thumbX = jx + ui.stick.dx * ui.stick.r,
+      thumbY = jy + ui.stick.dy * ui.stick.r
+    dot(thumbX, thumbY + 3, r * 0.41, '#1d110f68')
+    dot(thumbX, thumbY, r * 0.4, '#fff5dce0', milk, 2)
+    dot(thumbX, thumbY, r * 0.315, null, '#ad906b91', 1.2)
+    act('stick', jx - r - 12, jy - r - 12, r * 2 + 24, r * 2 + 24)
+    // Compact dialogue leaves the centre of the view open.
+    box(cx, cy + 3, cw, ch, 22, '#27160e42')
+    box(cx, cy, cw, ch, 22, '#2a201beb', '#ffe9b86e', 1.35)
+    const iw = small ? 62 : 79
+    if (images.icon) c.drawImage(images.icon, cx + 10, cy + ch * 0.5 - iw * 0.455, iw, iw * 0.91)
+    const tx = cx + iw + (small ? 15 : 20)
+    icon('pin', tx + 8, cy + 24, 18, gold)
+    text(info.place, tx + 23, cy + 24, small ? 16 : 18, gold, 700)
+    lines.forEach((v, i) => text(v, tx, cy + 53 + i * (fs + 5), fs, milk, 500, 'left', cw - iw - 28))
+    const btnW = mobile ? 147 : short ? 171 : 196,
+      btnH = mobile ? 56 : short ? 60 : 68
+    const bx = w - pad - btnW - (mobile ? 6 : short ? 12 : 30),
+      by = jy - btnH / 2 + (small ? 8 : 13)
     const pressed = ui.pressed === info.action ? 3 : 0
-    box(bx, by + 4, btnW, btnH, btnH / 2, '#ba7126', ink, 2.3)
-    box(bx, by + pressed, btnW, btnH, btnH / 2, hover === info.action ? '#ffdc76' : gold, ink, 2.3)
-    box(bx + 3, by + 3 + pressed, btnW - 6, btnH - 6, btnH / 2, null, '#fff2ab92', 1.8)
+    box(bx, by + 4, btnW, btnH, btnH / 2, '#b56b20', ink, 2.4)
+    box(bx, by + pressed, btnW, btnH, btnH / 2, hover === info.action ? '#ffdf77' : gold, ink, 2.4)
+    box(bx + 3, by + pressed + 3, btnW - 6, btnH - 6, btnH / 2, null, '#fff6baad', 1.6)
     text(
       info.label,
       bx + btnW / 2 - 15,
@@ -438,16 +392,15 @@ export function painter(c) {
       ink,
       800,
       'center',
-      btnW - 62,
+      btnW - 58,
     )
-    icon(
-      'arrow',
-      bx + btnW / 2 + Math.min(info.label.length * 11 + 5, btnW / 2 - 25),
-      by + btnH / 2 + pressed,
-      24,
-      ink,
-    )
-    act(info.action, bx, by, btnW, btnH + 5)
+    icon('arrow', bx + btnW - 29, by + btnH / 2 + pressed, 24, ink)
+    act(info.action, bx, by, btnW, btnH + 6)
+    if (ui.moving) {
+      pill(w / 2 - 62, cy - 56, 124, 38)
+      text('停止前往', w / 2, cy - 37, 15, milk, 600, 'center')
+      act('stopPath', w / 2 - 62, cy - 56, 124, 38)
+    }
     ui.qr = null
     if (panel) {
       hits.length = 0
@@ -558,7 +511,7 @@ export function painter(c) {
     if (ui.notice && time < ui.until) {
       const msg = ui.notice
       const width = Math.min(w - 24, msg.length * 15 + 45),
-        y = panel ? 12 : cy - 118
+        y = panel ? 12 : cy - 68
       pill((w - width) / 2, y, width, 44)
       text(msg, w / 2, y + 22, 15, milk, 550, 'center', width - 20)
     }

@@ -22,7 +22,7 @@ test("GitHub Pages 在子目录下独立运行，静态资源与构建版一致"
   assert.ok(html.includes('src="./js/boot.js"'));
   assert.doesNotMatch(html, /(?:href|src)=["']\//);
   await access("github-pages/styles.css");
-  for (const path of ["icon.png", "audio/music.wav", "room.jpg", "office.jpg", "metro.jpg", "late.jpg", "night.jpg", "flat.jpg", "taxi.jpg", "sunset.jpg", "support.jpg", "friend.jpg"]) {
+  for (const path of ["icon.png", "audio/music.wav", "support.jpg", "friend.jpg"]) {
     assert.deepEqual(await readFile("github-pages/assets/"+path), await readFile("dist/client/assets/"+path));
   }
 });

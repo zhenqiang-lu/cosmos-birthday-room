@@ -82,3 +82,9 @@ dialog div {
   display: flex;
   gap: 12px;
 }
+canvas.world {
+  pointer-events: none;
+}
+canvas:not(.world) {
+  background: transparent;
+}

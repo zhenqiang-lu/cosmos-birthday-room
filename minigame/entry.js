@@ -12,7 +12,9 @@ function audio(name) {
   return sounds[name]
 }
 let playing
-const game = run(canvas, {
+const game = run(wx.createCanvas(), {
+  world: canvas,
+  composite: true,
   asset: (file) => 'assets/' + file,
   image: () => wx.createImage(),
   ready() {},
@@ -66,11 +68,10 @@ wx.onShow(() => game.pause(false))
 wx.onHide(() => game.pause(true))
 function touch(type) {
   return (e) => {
-    const point = e.changedTouches[0]
-    if (point) game.input(type, point.clientX, point.clientY)
+    for (const point of e.changedTouches) game.input(type, point.clientX, point.clientY, point.identifier)
   }
 }
 wx.onTouchStart(touch('down'))
 wx.onTouchMove(touch('move'))
 wx.onTouchEnd(touch('up'))
-wx.onTouchCancel(() => game.input('cancel', 0, 0))
+wx.onTouchCancel(() => game.release())

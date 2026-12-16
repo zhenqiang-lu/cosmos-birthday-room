@@ -1,22 +1,41 @@
 import { act, advance, clamp, newGame } from './game.js'
 import { scene, story } from './story.js'
 import { painter } from './paint.js'
+import { buildPlace } from './places.js'
+import { approach, walk, spawn, view, project, sight } from './explore.js'
+import { renderer } from './render.js'
 
 export const saveKey = 'salary3000-v1'
 export function run(canvas, host) {
   const ctx = canvas.getContext('2d')
   const paint = painter(ctx)
-  const home = () => ({ x: 0.5, y: 0.5, zoom: 1.035 })
-  const ui = { hits: [], images: {}, state: newGame(), cam: home(), page: 0 }
-  let pointer,
+  const ui = { hits: [], images: {}, state: newGame(), page: 0, stick: { dx: 0, dy: 0 } }
+  const pointers = new Map(),
+    keys = new Set()
+  const makeRenderer = () => renderer(host.world, host.composite ? canvas : null)
+  let graphics = makeRenderer()
+  let active = false,
     paused = false,
-    scale = 1,
-    last = 0,
     frame,
-    walking = 0,
-    active = false,
+    last = 0,
+    scale = 1,
     music = 0
-  let target = home()
+  let world,
+    cam,
+    route,
+    location,
+    dirty = true,
+    joystick,
+    look
+  function release() {
+    pointers.clear()
+    keys.clear()
+    route = null
+    joystick = look = undefined
+    ui.stick.dx = ui.stick.dy = 0
+    ui.pressed = null
+    dirty = true
+  }
   try {
     const saved = JSON.parse(host.load(saveKey) || 'null')
     if (saved?.version === 1 && story(saved)) ui.state = saved
@@ -40,7 +59,7 @@ export function run(canvas, host) {
     const img = host.image()
     img.onload = () => {
       ui.images[name] = img
-      if (name === scene(ui.state)) host.ready()
+      dirty = true
     }
     img.onerror = () => {
       delete ui.images[name]
@@ -57,7 +76,11 @@ export function run(canvas, host) {
     ui.w = width / scale
     ui.h = height / scale
     ui.extra = extra / scale
-    const density = Math.min(dpr, 2.5, 3000 / Math.max(width, height))
+    const density = Math.min(dpr, host.composite ? 1.6 : 2, 2200 / Math.max(width, height))
+    const factor = Math.min(density, 1440 / Math.max(width, height))
+    host.world.width = Math.floor(width * factor)
+    host.world.height = Math.floor(height * factor)
+    release()
     canvas.width = Math.floor(width * density)
     canvas.height = Math.floor(height * density)
     ctx.setTransform(scale * density, 0, 0, scale * density, 0, 0)
@@ -81,68 +104,139 @@ export function run(canvas, host) {
       kind === 'room'
         ? s.flat || s.event === 5
           ? 0.04
-          : clamp(0.21 + (ui.cam.x - 0.5) * 0.75, 0.07, 0.5)
+          : clamp(0.21 + ((cam.x - 1) * 0.16 + (2 - cam.z) * 0.062) * 0.75, 0.07, 0.5)
         : 0.22,
     )
   }
   function draw() {
-    if (!ui.w) return
-    const now = Date.now()
-    const s = ui.state
-    ui.hits.length = 0
-    for (const k of ['zoom', 'x', 'y']) ui.cam[k] += (target[k] - ui.cam[k]) * (s.slow ? 1 : 0.26)
-    const y = ui.cam.y,
-      x = ui.cam.x
-    if (!s.slow && !ui.panel) {
-      if (scene(s) === 'metro') ui.cam.x += 0.004 * Math.sin(now / 500)
-      if (now < walking) ui.cam.y += 0.009 * Math.sin((walking - now) * 0.022)
+    if (!ui.w || paused) return
+    dirty = false
+    const { w, h } = ui
+    const camera = view(cam, w, h)
+    const info = story(ui.state)
+    ui.markers = []
+    ui.closest = null
+    let best = Infinity
+    for (const [key, label, id, sym, hidden] of info.spots) {
+      const point = world.points[key]
+      const pos = project(camera, point, w, h)
+      if (!pos || pos.x < 7 || pos.x > w - 7 || pos.y < 0 || pos.y > h || !sight(world, cam, point)) continue
+      const close = pos.distance < 1.85
+      if (hidden && !close) continue
+      const marker = { ...pos, label, id, sym, close, key }
+      ui.markers.push(marker)
+      const d = Math.hypot(pos.x - w / 2, pos.y - h / 2)
+      if (close && d < best) {
+        best = d
+        ui.closest = marker
+      }
     }
-    paint(ui, now)
-    ui.cam.x = x
-    ui.cam.y = y
+    ui.moving = !!route
+    ctx.clearRect(0, 0, w + 1, h + 1)
+    paint(ui, Date.now())
+    graphics.draw(world, camera)
     host.qr(ui.qr, scale)
+    host.ready()
     sound()
+  }
+  function follow(id) {
+    const item = story(ui.state).spots.find((row) => row[2] === id)
+    if (!item) return
+    const point = world.points[item[0]]
+    if (Math.hypot(cam.x - point[0], cam.z - point[2]) < 1.85 && sight(world, cam, point)) {
+      perform(id)
+      return
+    }
+    const path = approach(world, cam, point)
+    if (!path) notify('这里过不去，换个位置试试。')
+    else route = { id, point, path }
+    dirty = true
+  }
+  function update(dt) {
+    const side = Number(keys.has('d')) - Number(keys.has('a')) + ui.stick.dx
+    const forward = Number(keys.has('w')) - Number(keys.has('s')) - ui.stick.dy
+    const turn = Number(keys.has('arrowright')) - Number(keys.has('arrowleft'))
+    const tilt = Number(keys.has('arrowup')) - Number(keys.has('arrowdown'))
+    if (side || forward || turn || tilt) {
+      route = null
+      cam.yaw += turn * dt * 2.2
+      cam.pitch = clamp(cam.pitch + tilt * dt * 1.8, -1.18, 1.13)
+      dirty = true
+    }
+    if (route) {
+      const { point, path, id } = route
+      const target = Math.atan2(point[0] - cam.x, cam.z - point[2])
+      const angle = target - cam.yaw
+      cam.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 8)
+      const dist = Math.hypot(point[0] - cam.x, point[2] - cam.z)
+      cam.pitch += (Math.atan2(point[1] - cam.height, dist) - cam.pitch) * Math.min(1, dt * 7)
+      dirty = true
+      if (!path.length) {
+        route = null
+        if (dist < 1.85) perform(id)
+        return
+      }
+      const dx = path[0].x - cam.x,
+        dz = path[0].z - cam.z,
+        len = Math.hypot(dx, dz)
+      const t = Math.min(1, (dt * 2.35) / len)
+      cam.x += dx * t
+      cam.z += dz * t
+      if (t === 1) path.shift()
+      cam.step += len * t * 6.5
+      cam.bob = ui.state.slow ? 0 : Math.sin(cam.step) * 0.024
+    } else if (side || forward || cam.bob) {
+      walk(world, cam, side, forward, dt, ui.state.slow)
+      if (Math.abs(cam.bob) < 0.0003) cam.bob = 0
+      dirty = true
+    }
   }
   function tick() {
     const now = Date.now()
-    if (!paused && now - last > 32) {
+    if (!paused && now > last) {
+      if (!ui.panel) update(Math.min(0.075, (now - last) / 1000))
       last = now
-      draw()
+      if (ui.notice && now >= ui.until) {
+        ui.notice = null
+        dirty = true
+      }
+      if (music && now >= music) {
+        music = 0
+        sound()
+      }
+      if (dirty) draw()
     }
     frame = host.frame(tick)
   }
   const panels = { salary: 'salary', summary: 'summary', boss: 'boss' }
   function focus() {
-    ui.cam = home()
-    target = home()
-    load(scene(ui.state))
-    if (panels[ui.state.phase]) ui.panel = panels[ui.state.phase]
+    const s = ui.state
+    const key = s.flat && scene(s) === 'flat' && s.clock >= 1080 ? 'flatNight' : scene(s)
+    if (location !== key) {
+      const keep = location === 'office' && key === 'late'
+      location = key
+      world = buildPlace(key)
+      if (!keep) cam = spawn(world)
+    }
+    release()
+    if (panels[s.phase]) ui.panel = panels[s.phase]
   }
   function perform(id) {
     const s = ui.state
     if (id === 'ignore' || !id) return
+    if (id === 'stopPath') {
+      route = null
+      dirty = true
+      return
+    }
+    route = null
+    if (id.startsWith('spot:')) {
+      follow(id.slice(5))
+      return
+    }
     ui.notice = ''
     const before = s.phase
     if (!s.muted && id !== 'mute') host.tap()
-    if (id.startsWith('near:')) {
-      const spot = story(s).spots.find((p) => p[3] === id.slice(5))
-      if (spot) {
-        target = { x: spot[0], y: spot[1], zoom: 1.48 }
-        walking = Date.now() + 560
-        ui.looked = true
-      }
-      return
-    }
-    if (id === 'panLeft' || id === 'panRight') {
-      ui.looked = true
-      const span = ui.w / ui.frame.bw
-      target.x = clamp(
-        target.x + (id === 'panLeft' ? -1 : 1) * Math.min(0.31, span * 0.84),
-        span / 2,
-        1 - span / 2,
-      )
-      return
-    }
     if (id === 'close') {
       ui.panel = ['friend', 'support'].includes(ui.panel) ? ui.parent : null
     } else if (id.startsWith('@')) {
@@ -170,6 +264,7 @@ export function run(canvas, host) {
     } else {
       ui.panel = null
       if (id === 'reset') {
+        location = null
         ui.state = newGame()
         ui.state.muted = s.muted
         music = 0
@@ -187,6 +282,7 @@ export function run(canvas, host) {
       if (before !== ui.state.phase || id.startsWith('auto') || id === 'move') focus()
       if (['done', 'wrong'].includes(id) && s.phase === before && s.tasks > 0) ui.panel = 'work'
     }
+    if (ui.panel) release()
     save()
     draw()
   }
@@ -196,51 +292,60 @@ export function run(canvas, host) {
       if (x >= b.x && y >= b.y && x <= b.x + b.width && y <= b.y + b.height) return b.id
     }
   }
-  function input(type, px, py) {
+  function input(type, px, py, pid = 0) {
     const x = px / scale,
-      y = py / scale
-    const id = hit(x, y)
-    ui.hover = id
+      y = py / scale,
+      id = hit(x, y)
+    if (id !== ui.hover) {
+      ui.hover = id
+      dirty = true
+    }
     if (type === 'down') {
       active = true
-      ui.pressed = id
-      pointer = { x, y, id, start: { ...ui.cam } }
       sound()
-    } else if (type === 'move' && pointer) {
-      const dx = pointer.x - x,
-        dy = pointer.y - y
-      if (Math.hypot(dx, dy) > 7) pointer.moved = true
-      if (pointer.moved && !ui.panel) {
-        ui.looked = true
-        const z = Math.max(1.14, pointer.start.zoom)
-        const ww = Math.max(ui.w, ui.h * 1.777) * z,
-          hh = ww / 1.777
-        const rx = ui.w / ww / 2,
-          ry = ui.h / hh / 2
-        target = {
-          zoom: z,
-          x: clamp(pointer.start.x + dx / ww, rx, 1 - rx),
-          y: clamp(pointer.start.y + dy / hh, ry, 1 - ry),
+      const finger = { x, y, id, moved: false }
+      pointers.set(pid, finger)
+      if (id === 'stick' && joystick === undefined) {
+        joystick = pid
+        route = null
+      } else if (!ui.panel && look === undefined && (!id || id.startsWith('spot:'))) look = pid
+      ui.pressed = id
+      dirty = true
+    }
+    const pointer = pointers.get(pid)
+    if (!pointer) return id
+    if (type === 'down' || type === 'move') {
+      if (pid === joystick) {
+        const stick = ui.stick
+        const dx = x - stick.x,
+          dy = y - stick.y
+        const len = Math.max(stick.r, Math.hypot(dx, dy))
+        stick.dx = dx / len
+        stick.dy = dy / len
+        if (Math.hypot(stick.dx, stick.dy) < 0.08) stick.dx = stick.dy = 0
+        dirty = true
+      } else if (type === 'move') {
+        const dx = x - pointer.x,
+          dy = y - pointer.y
+        if (Math.hypot(dx, dy) > 4) pointer.moved = true
+        if (pointer.moved && pid === look && !ui.panel) {
+          route = null
+          cam.yaw += (dx * 3.18) / Math.min(750, ui.w)
+          cam.pitch = clamp(cam.pitch - (dy * 2.22) / ui.h, -1.18, 1.13)
+          pointer.x = x
+          pointer.y = y
+          dirty = true
         }
-        ui.cam = { ...target }
       }
-    } else if (type === 'up' && pointer) {
-      const click = pointer
-      pointer = null
+    } else {
+      pointers.delete(pid)
       ui.pressed = null
-      ui.hover = null
-      if (!click.moved && id === click.id) {
-        if (id) perform(id)
-        else if (!ui.panel) {
-          const { bw, bh, left, top } = ui.frame
-          const far = target.zoom > 1.28
-          target = far ? home() : { x: (x - left) / bw, y: (y - top) / bh, zoom: 1.48 }
-          walking = Date.now() + 560
-        }
-      }
-    } else if (type === 'cancel') {
-      pointer = null
-      ui.pressed = null
+      dirty = true
+      if (pid === look) look = undefined
+      if (pid === joystick) {
+        joystick = undefined
+        ui.stick.dx = ui.stick.dy = 0
+      } else if (type === 'up' && !pointer.moved && id && id === pointer.id) perform(id)
     }
     return id
   }
@@ -248,25 +353,42 @@ export function run(canvas, host) {
   focus()
   tick()
   return {
-    resize,
     input,
-    key(k) {
-      if (k === 'Escape') {
+    resize,
+    release,
+    key(k, down = true) {
+      k = k.toLowerCase()
+      if (!down) {
+        keys.delete(k)
+        return
+      }
+      if (k === 'escape') {
         if (ui.panel) perform('close')
-        else target = home()
-      }
-      if (!ui.panel && k === 'Enter') {
+        else {
+          release()
+          cam = spawn(world)
+        }
+      } else if (!ui.panel) {
         active = true
-        perform(story(ui.state).action)
+        if (k === 'enter') perform(story(ui.state).action)
+        else if (k === 'e' && ui.closest) perform(ui.closest.id)
+        else keys.add(k)
       }
+    },
+    restore() {
+      graphics = makeRenderer()
+      paused = false
+      dirty = true
     },
     pause(v) {
       paused = v
+      release()
       sound()
     },
     dispose() {
       host.cancel(frame)
       host.dispose()
+      graphics.dispose()
     },
   }
 }
