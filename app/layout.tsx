@@ -1,38 +1,19 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import type { Metadata, Viewport } from "next";
+import "../github-pages/styles.css";
 
 export const metadata: Metadata = {
-  title: "COSMOS — 星辰之外",
-  description: "一场由纯 CSS 构筑的深空视觉远征。",
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
+  title: "月牙湾 · 孤岛漫游",
+  description: "在月牙湾听海、散步，捡起喜欢的贝壳，放在想去的地方。",
+  icons: { icon: "/assets/icon.png", apple: "/assets/icon.png" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="zh-CN">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
-    </html>
-  );
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#163f43",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="zh-CN"><body>{children}</body></html>;
 }

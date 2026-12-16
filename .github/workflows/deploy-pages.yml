@@ -1,4 +1,4 @@
-name: Deploy Cosmos to GitHub Pages
+name: Deploy Moonbay to GitHub Pages
 
 on:
   push:

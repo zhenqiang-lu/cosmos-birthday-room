@@ -2,56 +2,19 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="一场由纯 CSS 构筑的深空视觉远征。">
-  <title>COSMOS — 星辰之外</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#163f43">
+  <meta name="description" content="在月牙湾听海、散步，捡起喜欢的贝壳，放在想去的地方。">
+  <title>月牙湾 · 孤岛漫游</title>
+  <link rel="icon" href="./assets/icon.png">
+  <link rel="apple-touch-icon" href="./assets/icon.png">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main class="universe">
-    <div class="aurora" aria-hidden="true"></div>
-    <div class="stars stars-small" aria-hidden="true"></div>
-    <div class="stars stars-medium" aria-hidden="true"></div>
-    <div class="stars stars-large" aria-hidden="true"></div>
-    <div class="shooting-star shooting-star-one" aria-hidden="true"></div>
-    <div class="shooting-star shooting-star-two" aria-hidden="true"></div>
-
-    <header class="site-header">
-      <a class="brand" href="#top" aria-label="Cosmos 首页"><span class="brand-mark" aria-hidden="true"></span>COSMOS<span class="brand-dot">.</span></a>
-      <nav aria-label="主导航"><a href="#mission">任务</a><a href="#signals">信号</a><a href="#contact">坐标</a></nav>
-      <span class="live-status"><i></i> LIVE ORBIT</span>
-    </header>
-
-    <section class="hero" id="top">
-      <div class="eyebrow"><span>深空观测站</span><b>ORBIT 0720</b></div>
-      <h1>穿越<span>无垠</span><br>抵达星河之外</h1>
-      <p class="intro">一次由纯粹光影驱动的星际远征。无需引擎，<br class="desktop-break">只用 CSS 构筑一片正在呼吸的宇宙。</p>
-      <a class="launch" href="#mission">开始探索<span aria-hidden="true">↗</span></a>
-      <div class="planet-system" aria-hidden="true">
-        <div class="orbit orbit-outer"><i></i></div><div class="orbit orbit-mid"><i></i></div><div class="orbit orbit-inner"><i></i></div>
-        <div class="planet-glow"></div>
-        <div class="planet"><div class="planet-light"></div><div class="planet-band band-one"></div><div class="planet-band band-two"></div><div class="planet-shadow"></div></div>
-        <div class="ring ring-back"></div><div class="ring ring-front"></div><div class="moon"></div>
-      </div>
-      <div class="scroll-cue" aria-hidden="true"><span>SCROLL TO DESCEND</span><i></i></div>
-    </section>
-
-    <section class="mission" id="mission">
-      <div class="section-index">01 <span>/</span> MISSION LOG</div>
-      <div class="mission-copy"><p>边界只存在于我们停止想象的地方。</p><h2>我们捕捉那些<br><em>来自寂静深处的光。</em></h2></div>
-      <div class="telemetry" aria-label="任务数据"><div><strong>13.8B</strong><span>宇宙年龄 / 年</span></div><div><strong>∞</strong><span>待探索坐标</span></div><div><strong>299K</strong><span>光速 / KM·S⁻¹</span></div></div>
-    </section>
-
-    <section class="signals" id="signals">
-      <div class="section-index">02 <span>/</span> SIGNALS FOUND</div>
-      <div class="signal-grid">
-        <article class="signal signal-one"><span class="signal-number">01</span><div class="mini-orbit"><i></i></div><div class="mini-planet" aria-hidden="true"></div><div class="signal-meta"><h3>ECHO-7</h3><p>未知频率 · 信号稳定</p></div></article>
-        <article class="signal signal-two"><span class="signal-number">02</span><div class="mini-orbit"><i></i></div><div class="mini-planet" aria-hidden="true"></div><div class="signal-meta"><h3>NYX-04</h3><p>未知频率 · 信号稳定</p></div></article>
-        <article class="signal signal-three"><span class="signal-number">03</span><div class="mini-orbit"><i></i></div><div class="mini-planet" aria-hidden="true"></div><div class="signal-meta"><h3>KEPLER</h3><p>未知频率 · 信号稳定</p></div></article>
-      </div>
-    </section>
-
-    <footer id="contact"><p>THE UNIVERSE IS LISTENING.</p><span>© 2026 COSMOS OBSERVATORY</span></footer>
+  <main>
+    <canvas aria-label="月牙湾 · 孤岛漫游"></canvas>
+    <p role="status">正在抵达月牙湾…</p>
   </main>
+  <script type="module" src="./js/boot.js"></script>
 </body>
 </html>
