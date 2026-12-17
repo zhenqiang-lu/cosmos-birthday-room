@@ -231,11 +231,16 @@ function finishTask(s) {
     if (s.done === 1) s.phase = 'lunch'
   }
 }
+export const workAreas = ['pantry', 'restroom', 'lobby']
+export const atWork = (s) => ['desk', 'lunch', 'overtime'].includes(s.phase)
+export const strollStops = ['view', 'garden', 'reception']
+export const nextStop = (s) => strollStops.find((key) => !s.used.includes(key))
+
 export function act(s, a) {
   const relax = (minutes, fatigue, msg) => {
     if (s.used.includes(a)) return '今天已经试过了。'
     s.used.push(a)
-    if (s.phase === 'desk') s.delay += minutes
+    if (s.phase === 'desk' || s.phase === 'lunch') s.delay += minutes
     change(s, minutes, fatigue)
     return msg
   }
@@ -252,6 +257,13 @@ export function act(s, a) {
   }
   if (a.startsWith('go:')) {
     const next = a.slice(3)
+    if (atWork(s)) {
+      if ((!s.area && workAreas.includes(next)) || (workAreas.includes(s.area) && next === '')) {
+        s.area = next
+        return ''
+      }
+      return '先回工位，再去其他地方。'
+    }
     const allowed = {
       '': ['lounge'],
       lounge: ['', 'bathroom', 'street'],
@@ -275,6 +287,43 @@ export function act(s, a) {
       s.used.push('shopVisit')
       change(s, 3, 0)
       return '进店逛逛  ·  +3 分钟'
+    }
+    return ''
+  }
+  if (a === 'water' && atWork(s) && (!s.area || s.area === 'pantry'))
+    return relax(8, -5, '捧着热水站了一会儿。  +8 分钟 · 疲惫 −5')
+  if (workAreas.includes(s.area)) {
+    if (!atWork(s)) return ''
+    if (s.area === 'pantry' && (a === 'brew' || a === 'latte')) {
+      if (s.used.includes('brew') || s.used.includes('latte')) return '今天已经喝过一杯了。'
+      if (a === 'latte') {
+        if (s.cash < 4) return '余额不够，黑咖啡免费。'
+        spend(s, '咖啡加奶', 4)
+        return relax(6, -8, '奶泡刚好盖住了咖啡的苦。  疲惫 −8')
+      }
+      return relax(5, -5, '第一口很苦，第二口醒了。  疲惫 −5')
+    }
+    if (s.area === 'restroom') {
+      if (a === 'hide' || a === 'clips') {
+        if (s.used.includes('hide') || s.used.includes('clips')) return '再待下去，隔壁要敲门了。'
+        return a === 'hide'
+          ? relax(6, -4, '排风扇的声音，盖过了群消息。  疲惫 −4')
+          : relax(12, -7, '小猫跳空了三次。我笑了三次。  疲惫 −7')
+      }
+      if (a === 'splash') return relax(3, -2, '用凉水洗了把脸。镜子里的人又上线了。  疲惫 −2')
+    }
+    if (s.area === 'lobby') {
+      if (a === 'sofa') return relax(5, -3, '沙发比工位舒服。难怪只给访客坐。  疲惫 −3')
+      if (a === nextStop(s)) {
+        if (a === 'view')
+          return relax(
+            3,
+            -1,
+            s.phase === 'overtime' ? '街灯亮了。再去花池边走走。' : '看了一会儿路过的公交车。去花池那边吧。',
+          )
+        if (a === 'garden') return relax(4, -2, '绿萝又长出了新叶。绕回前台就走完一圈了。')
+        if (a === 'reception') return relax(3, -3, '走完一圈。十分钟里，只有步数在涨。')
+      }
     }
     return ''
   }
@@ -383,8 +432,6 @@ export function act(s, a) {
       change(s, 6, 1)
       arrive(s)
       break
-    case 'water':
-      return relax(8, -5, '捧着热水站了一会儿。  +8 分钟  ·  疲惫 −5')
     case 'phone':
       return relax(12, -5, '刷了会儿手机。待办一条也没少。  +12 分钟')
     case 'wrong':

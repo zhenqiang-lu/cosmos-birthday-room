@@ -1,3 +1,4 @@
+import { officeDoors, pantry, restroom, lobby } from './workplace.js'
 import { bedroomDoor, lounge, bathroom, shop, neighborhood, subway } from './neighborhood.js'
 import { mesh } from './mesh.js'
 const oak = 'b16c42',
@@ -408,6 +409,7 @@ function office(night) {
   if (!night) person(m, 2.07, 0.06, '92abba', 2)
   poster(m, -3.84, 1.79, -0.467, 0.719)
   spot('window', -1.91, 1.95, -5.44)
+  officeDoors(m, { plant })
   spot('pc', 0, 1.348, 0.11)
   spot('water', 0.79, 1.02, 0.319)
   spot('file', -0.98, 1.106, 0.22)
@@ -525,7 +527,10 @@ function street(taxi) {
   return m
 }
 export function buildPlace(key, s = {}) {
-  const props = { plant, poster, city, person }
+  const props = { plant, poster, city, person, mug, table }
+  if (key === 'pantry') return pantry(s, props)
+  if (key === 'restroom') return restroom(s, props)
+  if (key === 'lobby') return lobby(s, props)
   if (key === 'lounge') return lounge(s, props)
   if (key === 'bathroom') return bathroom()
   if (key === 'street') return neighborhood(s, props)

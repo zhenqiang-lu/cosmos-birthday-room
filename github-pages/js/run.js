@@ -9,7 +9,14 @@ export const saveKey = 'salary3000-v1'
 export function run(canvas, host) {
   const ctx = canvas.getContext('2d')
   const paint = painter(ctx)
-  const ui = { hits: [], images: {}, state: newGame(), page: 0, stick: { dx: 0, dy: 0 } }
+  const ui = {
+    hits: [],
+    images: {},
+    state: newGame(),
+    page: 0,
+    stick: { dx: 0, dy: 0 },
+    gaze: { dx: 0, dy: 0 },
+  }
   const pointers = new Map(),
     keys = new Set()
   const makeRenderer = () => renderer(host.world, host.composite ? canvas : null)
@@ -26,14 +33,16 @@ export function run(canvas, host) {
     route,
     location,
     dirty = true,
-    joystick,
     look
   function release() {
     pointers.clear()
     keys.clear()
     route = null
-    joystick = look = undefined
-    ui.stick.dx = ui.stick.dy = 0
+    look = undefined
+    for (const stick of [ui.stick, ui.gaze]) {
+      stick.dx = stick.dy = 0
+      stick.pid = undefined
+    }
     ui.pressed = null
     dirty = true
   }
@@ -97,7 +106,7 @@ export function run(canvas, host) {
           ? 'room'
           : ['metro', 'taxi', 'station', 'platform'].includes(n)
             ? 'train'
-            : n === 'office'
+            : ['office', 'lobby', 'pantry'].includes(n) && s.phase !== 'overtime'
               ? 'office'
               : null
     host.loop(
@@ -207,8 +216,8 @@ export function run(canvas, host) {
     }
     const side = Number(keys.has('d')) - Number(keys.has('a')) + ui.stick.dx
     const forward = Number(keys.has('w')) - Number(keys.has('s')) - ui.stick.dy
-    const turn = Number(keys.has('arrowright')) - Number(keys.has('arrowleft'))
-    const tilt = Number(keys.has('arrowup')) - Number(keys.has('arrowdown'))
+    const turn = Number(keys.has('arrowright')) - Number(keys.has('arrowleft')) + ui.gaze.dx
+    const tilt = Number(keys.has('arrowup')) - Number(keys.has('arrowdown')) - ui.gaze.dy * 0.76
     if (side || forward || turn || tilt) {
       route = null
       cam.yaw += turn * dt * 2.2
@@ -353,6 +362,7 @@ export function run(canvas, host) {
         if (id === 'music') music = Date.now() + 8000
         if (id === 'sleep') music = 0
         const msg = act(s, id)
+        if ((id === 'latte' || id === 'brew') && s.area === 'pantry') world = buildPlace('pantry', s)
         if (id === 'wipe' || id === 'fight' || id === 'argue') {
           const next = buildPlace('lounge', s)
           if (clear(next, cam.x, cam.z)) world = next
@@ -387,29 +397,37 @@ export function run(canvas, host) {
       sound()
       const finger = { x, y, id, moved: false }
       pointers.set(pid, finger)
-      if (id === 'stick' && joystick === undefined) {
-        joystick = pid
+      const stick = id === 'stick' ? ui.stick : id === 'gaze' ? ui.gaze : null
+      if (stick) {
+        if (stick.pid !== undefined) return id
+        stick.pid = pid
+        finger.stick = stick
         route = null
-      } else if (!ui.panel && look === undefined && (!id || id.startsWith('spot:'))) look = pid
+      } else if (!ui.panel && look === undefined) look = pid
       ui.pressed = id
       dirty = true
     }
     const pointer = pointers.get(pid)
     if (!pointer) return id
     if (type === 'down' || type === 'move') {
-      if (pid === joystick) {
-        const stick = ui.stick
+      if (pointer.stick) {
+        const stick = pointer.stick
         const dx = x - stick.x,
-          dy = y - stick.y
-        const len = Math.max(stick.r, Math.hypot(dx, dy))
-        stick.dx = dx / len
-        stick.dy = dy / len
-        if (Math.hypot(stick.dx, stick.dy) < 0.08) stick.dx = stick.dy = 0
+          dy = y - stick.y,
+          distance = Math.hypot(dx, dy)
+        // Keep a small resting zone and allow fine aiming near the centre.
+        const amount = clamp((distance / stick.r - 0.09) / 0.91, 0, 1)
+        const speed = stick === ui.gaze ? amount * (0.42 + 0.58 * amount) : amount
+        stick.dx = distance ? (dx * speed) / distance : 0
+        stick.dy = distance ? (dy * speed) / distance : 0
         dirty = true
       } else if (type === 'move') {
         const dx = x - pointer.x,
           dy = y - pointer.y
-        if (Math.hypot(dx, dy) > 4) pointer.moved = true
+        if (Math.hypot(dx, dy) > 5) {
+          pointer.moved = true
+          if (ui.pressed === pointer.id) ui.pressed = null
+        }
         if (pointer.moved && pid === look && !ui.panel) {
           route = null
           cam.yaw += (dx * 3.18) / Math.min(750, ui.w)
@@ -424,10 +442,18 @@ export function run(canvas, host) {
       ui.pressed = null
       dirty = true
       if (pid === look) look = undefined
-      if (pid === joystick) {
-        joystick = undefined
-        ui.stick.dx = ui.stick.dy = 0
-      } else if (type === 'up' && !pointer.moved && id && id === pointer.id) perform(id)
+      if (pointer.stick) {
+        pointer.stick.pid = undefined
+        pointer.stick.dx = pointer.stick.dy = 0
+      } else if (
+        type === 'up' &&
+        !pointer.moved &&
+        id &&
+        id === pointer.id &&
+        id !== 'stick' &&
+        id !== 'gaze'
+      )
+        perform(id)
     }
     return id
   }

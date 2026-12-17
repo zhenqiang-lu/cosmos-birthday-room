@@ -1,4 +1,17 @@
-import { weekday, weekend, task, homeEvents, commute, bossLine, hours, savings, rent, buys } from './game.js'
+import {
+  weekday,
+  weekend,
+  task,
+  homeEvents,
+  commute,
+  bossLine,
+  hours,
+  savings,
+  rent,
+  buys,
+  atWork,
+  nextStop,
+} from './game.js'
 
 export function scene(s) {
   if (s.area) return s.area
@@ -10,6 +23,11 @@ export function scene(s) {
   return s.clock >= 1080 ? 'night' : 'room'
 }
 export const date = (s) => '第 ' + ((s.month - 1) * 30 + s.day) + ' 天 · 周' + '一二三四五六日'[weekday(s)]
+const exits = [
+  ['pantry', '茶水间', 'go:pantry', 'cup'],
+  ['restroom', '卫生间', 'go:restroom', 'door'],
+  ['lobby', '大堂', 'go:lobby', 'pin'],
+]
 export function story(s) {
   const room = s.flat ? '单人公寓' : '合租出租屋'
   const wake = s.flat
@@ -99,7 +117,9 @@ export function story(s) {
       ['memo', '备忘录', '@memo', 'note', true],
     ]
   else if (s.phase === 'dusk') spots = [['sunset', '看看晚霞', 'sunset', 'sun']]
+  if (atWork(s)) spots.push(...exits)
   return {
+    exits: atWork(s) ? exits : [],
     place,
     line,
     label,
@@ -119,6 +139,22 @@ export function menu(s, key, page = 0) {
   const nickname = s.name.length > 8 ? s.name.slice(0, 8) : s.name
   const extras = s.special === 3 ? ['medicine'] : s.special === 4 ? ['shirt'] : []
   switch (key) {
+    case 'machine':
+      return choice('茶水间 · 自助咖啡机', '公司提供咖啡豆，牛奶得自费。每天可以冲一杯。', [
+        ['冲黑咖啡', 'brew', '免费 · 5 分钟 · 疲惫 −5'],
+        ['加奶做拿铁', 'latte', '¥4 · 6 分钟 · 疲惫 −8'],
+        ['先不喝了', 'close'],
+      ])
+    case 'cubicle':
+      return choice('隔间里 · 暂时离线', '反锁，静音。门外有人接电话，说自己还在工位上。', [
+        ['闭眼歇一会', 'hide', '6 分钟 · 疲惫 −4'],
+        ['偷偷刷视频', 'clips', '12 分钟 · 疲惫 −7'],
+        ['回去吧', 'close'],
+      ])
+    case 'occupied':
+      return choice('有人在里面', '“稍等，我这个会马上就开完了。”', [['换个隔间', 'close']])
+    case 'fridgeOffice':
+      return choice('公用冰箱', '上面三层是同事的减脂餐。下面一层是同一批人的蛋糕。', [back])
     case 'salary':
       return choice(
         '工资到账：3000 元',
@@ -397,7 +433,7 @@ export function menu(s, key, page = 0) {
     case 'help':
       return choice(
         '在城里过日子',
-        '左下摇杆移动，滑动画面转头。点物件标签自动走近互动，右下按钮推进剧情。电脑可用 WASD 移动、方向键转头、E 互动、回车继续。\n点「附近」查看视野外的地点。出卧室去客厅，洗漱后下楼。路口左边是小卖铺，右边是地铁站。月卡刷闸免费，9 点打卡。\n试试翻看书桌便签和电脑收藏夹。',
+        '左摇杆移动，右摇杆转头和俯仰，也可以直接滑动画面。点标签自动走近，黄色按钮推进剧情。电脑可用 WASD 移动、方向键转头、E 互动、回车继续。\n点「附近」查看视野外的地点。出卧室去客厅，洗漱后下楼。路口左边是小卖铺，右边是地铁站。月卡刷闸免费，9 点打卡。\n上班、午休和加班都能去茶水间、卫生间和大堂。休息会消耗时间，待办还在。',
         [['知道了', 'close']],
       )
   }
@@ -424,7 +460,55 @@ function neighborhoodStory(s) {
     back: returnTo,
     spots: [...spots, returnTo].filter(Boolean),
   })
+  const desk = ['back', '回工位', 'go:', 'door']
   switch (s.area) {
+    case 'pantry': {
+      const brewed = s.used.includes('brew') || s.used.includes('latte')
+      const machine = ['machine', '冲咖啡', '@machine', 'cup']
+      const water = ['water', '接杯热水', 'water', 'cup']
+      return info(
+        '公司茶水间',
+        brewed ? '咖啡喝完了，群里的“在吗”又多了一条。' : '免费的是黑咖啡。想把日子过甜一点，得自己加奶。',
+        brewed ? desk : machine,
+        [
+          ...(brewed ? [] : [machine]),
+          ...(s.used.includes('water') ? [] : [water]),
+          ['cooler', '打开冰箱', '@fridgeOffice', 'door'],
+        ],
+        desk,
+      )
+    }
+    case 'restroom': {
+      const rested = s.used.includes('hide') || s.used.includes('clips')
+      const stall = ['stall', '进隔间摸鱼', '@cubicle', 'phone']
+      return info(
+        '公司卫生间',
+        rested ? '手机调回振动。刚刚的几分钟，归我了。' : '绿灯的隔间空着。这里没有会议邀请，只有排风扇。',
+        rested ? desk : stall,
+        [
+          ...(rested ? [] : [stall]),
+          ...(s.used.includes('splash') ? [] : [['basin', '洗把脸', 'splash', 'cup']]),
+          ['busy', '敲敲门', '@occupied', 'door'],
+        ],
+        desk,
+      )
+    }
+    case 'lobby': {
+      const steps = {
+        view: ['去落地窗', '散步一圈要 10 分钟。先去落地窗，再绕过花池走回前台。'],
+        garden: ['绕过花池', '换个方向，沿着花池绕到树的另一边。'],
+        reception: ['走回前台', '从花池绕回前台，这一圈就走完了。'],
+      }
+      const key = nextStop(s)
+      const target = key ? [key, steps[key][0], key, 'pin'] : desk
+      return info(
+        '公司大堂',
+        key ? steps[key][1] : '走完一圈，疲惫少了 6 点。今天也算运动过了。',
+        target,
+        [...(key ? [target] : []), ...(s.used.includes('sofa') ? [] : [['sofa', '坐一会', 'sofa', 'leaf']])],
+        desk,
+      )
+    }
     case 'lounge': {
       const jie = ['jie', s.cold ? '阿杰 · 冷战' : '室友阿杰', pending ? '@conflict' : '@jie', 'sound']
       const line = pending

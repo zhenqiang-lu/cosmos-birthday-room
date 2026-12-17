@@ -8,7 +8,7 @@ const cream = 'fff1ce',
   teal = '257978',
   steel = '82969e',
   coral = 'd95336'
-function passage(m, key, x, z, w = 1.52, col = teal, side = 1, type = 'house') {
+export function passage(m, key, x, z, w = 1.52, col = teal, side = 1, type = 'house') {
   const { box, spot } = m
   const h = 2.32
   const id = 12 + 2 * Object.keys(m.doors).length
@@ -43,7 +43,7 @@ export function bedroomDoor(m) {
   passage(m, 'hall', 2.35, 0.03, 1.115, '437975')
   m.solid(2.35, 0, 1.22, 0.12, 3)
 }
-function shell(m, w, d, wall, floor) {
+export function shell(m, w, d, wall, floor) {
   const { box } = m
   box(0, -0.056, 0, w + 0.26, 0.11, d + 0.26, floor)
   box(0, 3.18, 0, w + 0.26, 0.13, d + 0.26, 'fff7e4')
@@ -216,7 +216,7 @@ export function bathroom() {
   return m
 }
 
-function sign(m, x, y, z, width, label, color = teal) {
+export function sign(m, x, y, z, width, label, color = teal) {
   m.box(x, y, z, width, 0.624, 0.11, color)
   m.signs.push({ point: [x, y, z + 0.063], width, label })
 }

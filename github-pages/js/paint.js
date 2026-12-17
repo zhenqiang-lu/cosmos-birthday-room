@@ -55,6 +55,17 @@ export function painter(c) {
     const ring = (x, y, r) => dot(x, y, r, null, color, 2)
     const rect = (x, y, w, h, r) => box(x, y, w, h, r, null, color, 2)
     switch (id) {
+      case 'eye':
+        c.beginPath()
+        c.moveTo(-11, 0)
+        c.quadraticCurveTo(0, -14, 11, 0)
+        c.quadraticCurveTo(0, 14, -11, 0)
+        c.lineWidth = 2
+        c.strokeStyle = color
+        c.stroke()
+        dot(0, 0, 3.7, color)
+        dot(1.2, -1.3, 1.1, milk)
+        break
       case 'sun':
         dot(0, 0, 6.5, color)
         for (let i = 0; i < 8; i++) {
@@ -226,6 +237,8 @@ export function painter(c) {
   }
   return function paint(ui, time) {
     const { w, h, state: s, images, hits, hover, panel } = ui
+    // Never let a previous frame or a dismissed full-screen panel consume a drag.
+    hits.length = 0
     const short = h < 570,
       mobile = w < 550
     c.lineJoin = c.lineCap = 'round'
@@ -243,17 +256,21 @@ export function painter(c) {
       c.fillStyle = 'rgba(43,49,61,' + clamp((s.fatigue - 45) * 0.004 + s.streak * 0.019, 0, 0.32) + ')'
       c.fillRect(0, 0, w, h)
     }
-    const small = w < 780
-    const r = mobile ? 59 : short ? 64 : 76
-    const jx = r + pad + (mobile ? 9 : short ? 15 : 33),
-      jy = h - r - (mobile ? 34 : short ? 32 : 54)
-    Object.assign(ui.stick, { x: jx, y: jy, r: r * 0.68 })
+    const small = w < 920
+    const r = mobile ? 52 : short || small ? 64 : 76
+    const jx = r + pad + (mobile ? 4 : short || small ? 15 : 28),
+      jy = h - r - (mobile ? 36 : short ? 32 : 50)
+    const gap = w - 2 * (jx + r)
+    const btnW = mobile ? Math.min(132, gap - 26) : short ? 164 : 182,
+      btnH = mobile ? 52 : short ? 60 : 64
     const fs = small ? 15 : short ? 16 : 17
-    const cw = small ? Math.min(w - pad * 2, 510) : Math.min(590, w - 492)
-    const cx = (w - cw) / 2
+    const cw = small ? Math.min(w - pad * 2, 510) : Math.min(580, gap - btnW - 62)
+    const cx = (w - cw - (small ? 0 : btnW + 16)) / 2
     const lines = wrap(info.line, cw - (small ? 90 : 116), fs)
     const ch = (small ? 61 : 66) + (fs + 5) * lines.length
-    const cy = small ? jy - r - ch - 25 : jy - ch * 0.5 + 13
+    const cy = small ? jy - r - ch - 21 : jy - ch * 0.5
+    const bx = small ? (w - btnW) / 2 : cx + cw + 16,
+      by = jy - btnH / 2
     for (const sign of ui.signs) {
       text(sign.label, sign.x, sign.y, sign.size, milk, 750, 'center', sign.width)
     }
@@ -369,23 +386,47 @@ export function painter(c) {
       text('附近', left + 36, y + 18, 15, milk)
       act('@nearby', left, y, 89, 36)
     }
-    // A fixed-base thumbstick. The second touch remains free for looking around.
-    dot(jx, jy, r + 3, '#281a123d', '#291b154d', 1.5)
-    dot(jx, jy, r, '#251b17a3', '#fff8dfb0', 2)
-    dot(jx, jy, r * 0.68, null, '#fff5d94d', 1.3)
-    for (let i = 0; i < 4; i++) {
-      c.save()
-      c.translate(jx, jy)
-      c.rotate(i * Math.PI * 0.5)
-      stroke('#fff4d9cf', 2.8, -6, -r + 17, 0, -r + 11, 6, -r + 17)
-      c.restore()
+    if (info.exits?.length) {
+      let left = pad + 98
+      const top = sy + sh + 10
+      for (const [key, label] of info.exits) {
+        const width = label.length * 15 + 26,
+          id = 'spot:' + key
+        pill(left, top, width, 36, hover === id)
+        text(label, left + width / 2, top + 18, 15, milk, 600, 'center')
+        act(id, left, top, width, 36)
+        left += width + 7
+      }
     }
-    const thumbX = jx + ui.stick.dx * ui.stick.r,
-      thumbY = jy + ui.stick.dy * ui.stick.r
-    dot(thumbX, thumbY + 3, r * 0.41, '#1d110f68')
-    dot(thumbX, thumbY, r * 0.4, '#fff5dce0', milk, 2)
-    dot(thumbX, thumbY, r * 0.315, null, '#ad906b91', 1.2)
-    act('stick', jx - r - 12, jy - r - 12, r * 2 + 24, r * 2 + 24)
+    // Reserve both pads above the world targets, with a generous edge for touch.
+    for (const [id, x] of [
+      ['stick', jx],
+      ['gaze', w - jx],
+    ]) {
+      const stick = ui[id],
+        right = id === 'gaze'
+      Object.assign(stick, { x, y: jy, r: r * 0.68 })
+      const held = stick.pid !== undefined
+      const accent = held ? gold : '#fff8dfb0'
+      dot(x, jy, r + 3, '#281a123d', '#291b154d', 1.5)
+      dot(x, jy, r, '#251b17a3', accent, 2)
+      dot(x, jy, stick.r, null, '#fff5d94d', 1.3)
+      for (let i = 0; i < 4; i++) {
+        c.save()
+        c.translate(x, jy)
+        c.rotate(i * Math.PI * 0.5)
+        stroke(held ? gold : '#fff4d9cf', 2.5, -6, -r * 0.77, 0, -r * 0.86, 6, -r * 0.77)
+        c.restore()
+      }
+      const tx = x + stick.dx * stick.r,
+        ty = jy + stick.dy * stick.r
+      dot(tx, ty + 3, r * 0.41, '#1d110f68')
+      dot(tx, ty, r * 0.4, right ? '#ffda87f0' : '#fff5dce0', milk, 2)
+      if (right) icon('eye', tx, ty, r * 0.47, ink)
+      else dot(tx, ty, r * 0.315, null, '#ad906b91', 1.2)
+      const range = r + (mobile ? 12 : 17)
+      act(id, x - range, jy - range, range * 2, range * 2)
+    }
     // Compact dialogue leaves the centre of the view open.
     box(cx, cy + 3, cw, ch, 22, '#27160e42')
     box(cx, cy, cw, ch, 22, '#2a201beb', '#ffe9b86e', 1.35)
@@ -395,25 +436,21 @@ export function painter(c) {
     icon('pin', tx + 8, cy + 24, 18, gold)
     text(info.place, tx + 23, cy + 24, small ? 16 : 18, gold, 700)
     lines.forEach((v, i) => text(v, tx, cy + 53 + i * (fs + 5), fs, milk, 500, 'left', cw - iw - 28))
-    const btnW = mobile ? 147 : short ? 171 : 196,
-      btnH = mobile ? 56 : short ? 60 : 68
-    const bx = w - pad - btnW - (mobile ? 6 : short ? 12 : 30),
-      by = jy - btnH / 2 + (small ? 8 : 13)
     const pressed = ui.pressed === info.action ? 3 : 0
     box(bx, by + 4, btnW, btnH, btnH / 2, '#b56b20', ink, 2.4)
     box(bx, by + pressed, btnW, btnH, btnH / 2, hover === info.action ? '#ffdf77' : gold, ink, 2.4)
     box(bx + 3, by + pressed + 3, btnW - 6, btnH - 6, btnH / 2, null, '#fff6baad', 1.6)
     text(
       info.label,
-      bx + btnW / 2 - 15,
+      bx + btnW / 2 - (mobile ? 10 : 15),
       by + btnH / 2 + pressed,
-      mobile ? 18 : short ? 19 : 22,
+      mobile ? 16 : short ? 19 : 21,
       ink,
       800,
       'center',
-      btnW - 58,
+      btnW - (mobile ? 38 : 54),
     )
-    icon('arrow', bx + btnW - 29, by + btnH / 2 + pressed, 24, ink)
+    icon('arrow', bx + btnW - (mobile ? 18 : 29), by + btnH / 2 + pressed, mobile ? 18 : 24, ink)
     act(info.action, bx, by, btnW, btnH + 6)
     if (ui.moving) {
       pill(w / 2 - 62, cy - 56, 124, 38)
