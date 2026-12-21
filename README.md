@@ -3,6 +3,7 @@
 主页是可自由行走的第一人称 3D 生日卧室，用 Three.js 和 WebGL 2 实时绘制。需要支持 WebGL 2 的浏览器。
 
 - 拖动画面环顾，WASD、方向键或左下角摇杆行走。滚轮缩放，按 Home 或点右上角回转箭头回到蛋糕前。
+- 左上角「逛房间」可以直接到床边、窗边、书桌、钢琴或壁炉。到达后可以继续走动。点钢琴的黑白键弹奏，点乐谱开关生日歌，点壁炉切换炉火。
 - 点蛋糕吹灭或点亮蜡烛，点气球、礼盒、台灯和桌上的笔记本试试。右上角音符可以开关生日歌。
 - 愿望只在本次页面动画中显示，不保存或上传。
 
@@ -13,7 +14,7 @@
 - `birthday/` 是场景和交互源代码。`app/` 和 `github-pages/index.html` 共用同一套场景和样式。
 - `npm ci` 会自动生成静态入口 `github-pages/birthday/scene.js`。修改场景后运行 `npm run build:pages`，再用 `python3 -m http.server 8080 --directory github-pages` 预览静态页。
 - 推送 main 后由 GitHub Actions 构建并发布 `github-pages/`。静态资源使用相对路径，支持项目子目录。
-- 星空背景的生成说明见 [art.md](birthday/art.md)。Dancing Script 字体的许可随静态页提供。
+- 夜景、油画和地毯的生成说明见 [art.md](birthday/art.md)。Dancing Script 字体的许可随静态页提供。
 
 ## 原小游戏 · 月薪三千
 

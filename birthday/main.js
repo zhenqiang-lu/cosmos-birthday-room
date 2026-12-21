@@ -1,8 +1,16 @@
+import { stops } from './layout.js'
 import { createScene } from './scene.js'
 import { createEffects } from './particles.js'
 import { musicBox } from './music.js'
 
 const paths = {
+  compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 8l-2.35 5.65L8 16l2.35-5.65Z',
+  arrow: 'M6 9l6 6 6-6',
+  view: 'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z',
+  bed: 'M2 19v-8h20v8M2 16h20M4 11V6q0-2 2-2h12q2 0 2 2v5M7 11V8h4v3m2 0V8h4v3',
+  window: 'M4 20V10a8 8 0 1 1 16 0v10M2 20h20M12 2v18M4 11h16',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  piano: 'M4 4h16q1 0 1 1v14H3V5q0-1 1-1ZM9 13v6m6-6v6M8 4v9h2V4m4 0v9h2V4',
   music:
     'M9 17.5V5l11-2v12.5M9 9l11-2M9 17.5a3.4 2.6 -20 1 1-6.5 1.7A3.4 2.6 -20 1 1 9 17.5M20 15.5a3.4 2.6 -20 1 1-6.5 1.7a3.4 2.6 -20 1 1 6.5-1.7',
   reset: 'M3 11a9 9 0 1 1 2.5 7M3 5v6h6',
@@ -23,6 +31,12 @@ function icon(name) {
 }
 const controls = `
   <canvas class="effects" aria-hidden="true"></canvas>
+  <details class="guide">
+    <summary>${icon('compass')}逛房间${icon('arrow')}</summary>
+    <nav aria-label="选择房间位置">
+      ${stops.map(({ name, icon: mark }) => '<button>' + icon(mark) + name + '</button>').join('')}
+    </nav>
+  </details>
   <div class="tools">
     <button class="music" aria-label="播放生日歌" title="播放生日歌" aria-pressed="false">${icon('music')}</button>
     <button class="reset" aria-label="回到蛋糕前" title="回到蛋糕前">${icon('reset')}</button>
@@ -86,7 +100,24 @@ export function mountBirthday(root) {
     }
   }
   click('blow', toggle)
-  click('reset', () => Object.assign(view, initial))
+  const guide = find('.guide')
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  function visit({ x, z, yaw, pitch, hint }) {
+    guide.open = false
+    Object.assign(view, { x, z, yaw, pitch, zoom: 1 })
+    if (!motion.matches)
+      canvas.animate([{ opacity: 0.38 }, { opacity: 1 }], { duration: 340, easing: 'ease-out' })
+    if (hint) message(hint)
+    else toast.classList.remove('show')
+  }
+  guide.querySelectorAll('button').forEach((button, i) => on(button, 'click', () => visit(stops[i])))
+  on(document, 'pointerdown', (e) => {
+    if (!guide.contains(e.target)) guide.open = false
+  })
+  on(guide, 'focusout', (e) => {
+    if (e.relatedTarget && !guide.contains(e.relatedTarget)) guide.open = false
+  })
+  click('reset', () => visit(initial))
   click('fireworks', () => fx.celebrate())
   click('music', () => {
     const active = music.toggle()
@@ -166,7 +197,18 @@ export function mountBirthday(root) {
     tap = null
     const x = e.clientX,
       y = e.clientY
-    switch (model.hit(x, y)) {
+    const item = model.hit(x, y)
+    if (item?.startsWith('key-')) {
+      music.playKey(Number(item.slice(4)))
+      return
+    }
+    switch (item) {
+      case 'music':
+        find('.music').click()
+        break
+      case 'hearth':
+        message(model.fireplace() ? '壁炉点燃了' : '壁炉已熄灭')
+        break
       case 'cake':
         toggle()
         break
@@ -194,7 +236,11 @@ export function mountBirthday(root) {
   })
   on(window, 'keydown', (e) => {
     if (dialog.open || e.metaKey || e.ctrlKey || e.altKey) return
-    if (e.code === 'Home') Object.assign(view, initial)
+    if (e.code === 'Escape' && guide.open) {
+      guide.open = false
+      guide.querySelector('summary').focus()
+    }
+    if (e.code === 'Home') visit(initial)
     if (
       ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)
     ) {
@@ -216,7 +262,6 @@ export function mountBirthday(root) {
   const observer = new ResizeObserver(resize)
   observer.observe(root)
   resize()
-  const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let previous = performance.now()
   function draw(now) {
     const dt = Math.min(0.08, (now - previous) / 1000)

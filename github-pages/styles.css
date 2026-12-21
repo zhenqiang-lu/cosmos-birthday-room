@@ -361,3 +361,96 @@ dialog .close {
     gap: 0.25em;
   }
 }
+
+.guide {
+  position: absolute;
+  z-index: 2;
+  left: max(28px, env(safe-area-inset-left));
+  top: max(24px, env(safe-area-inset-top));
+  font-size: clamp(14px, 1.8dvh, 16px);
+}
+.guide summary {
+  display: flex;
+  align-items: center;
+  gap: 0.52em;
+  height: clamp(39px, 5.3dvh, 48px);
+  width: max-content;
+  padding: 0 0.87em;
+  border-radius: 32px;
+  background: linear-gradient(#ffece33d, #894a315e), #33120b69;
+  backdrop-filter: blur(12px);
+  border: 1px solid #fff7;
+  box-shadow:
+    inset 0 1px 5px #ffffff26,
+    0 4px 15px #421a0833;
+  cursor: pointer;
+  font-weight: 600;
+}
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+.guide summary svg:first-child {
+  width: 1.35em;
+}
+.guide summary svg:last-child {
+  width: 1em;
+}
+.guide[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.guide nav {
+  position: absolute;
+  top: calc(100% + 10px);
+  padding: 7px;
+  width: 10em;
+  max-height: calc(100dvh - 102px);
+  overflow: auto;
+  border: 1px solid #fff6;
+  border-radius: 20px;
+  box-shadow: 0 10px 32px #29090538;
+  background: #401c16cd;
+  backdrop-filter: blur(17px);
+}
+.guide nav button {
+  height: 42px;
+  width: 100%;
+  font: inherit;
+  justify-content: flex-start;
+  gap: 0.75em;
+  padding: 0 0.8em;
+  border-radius: 13px;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  transform: none;
+}
+.guide nav button svg {
+  color: #ffdda9;
+}
+.guide nav button:is(:hover, :focus-visible) {
+  background: #fff2;
+}
+@media (max-aspect-ratio: 4/5) {
+  .guide {
+    left: 16px;
+    top: max(14px, env(safe-area-inset-top));
+  }
+  .guide summary {
+    height: 36px;
+    font-size: 14px;
+  }
+}
+@media (max-height: 560px) {
+  .guide {
+    top: 10px;
+    left: max(15px, env(safe-area-inset-left));
+  }
+}
+
+@media (max-aspect-ratio: 1/1) and (min-height: 561px) {
+  .toast {
+    bottom: auto;
+    top: calc(max(20px, env(safe-area-inset-top)) + 58px);
+  }
+}

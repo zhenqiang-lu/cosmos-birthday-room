@@ -1,35 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { walk } from '../birthday/walk.js'
+import { Scene, Texture, TextureLoader } from 'three'
+import { fixtures, start, stops, walls } from '../birthday/layout.js'
+import { makeRoom } from '../birthday/room.js'
+import { walkable, walk } from '../birthday/walk.js'
 import { makeCake } from '../birthday/cake.js'
 import { studio } from '../birthday/geometry.js'
 
 test('第一人称按视线行走，桌子、家具和墙面阻挡移动', () => {
-  const view = { x: 0, z: 2.02, yaw: 0 }
+  const view = { ...start }
   const move = (side, forward) => {
-    for (let i = 0; i < 180; i++) walk(view, side, forward, 1 / 60)
+    for (let i = 0; i < 500; i++) walk(view, side, forward, 1 / 60)
   }
   move(0, 1)
   assert.ok(view.z > 1.18 && view.z < 1.22)
   view.yaw = Math.PI / 2
   move(0, 1)
-  assert.ok(view.x < -3.5 && view.x > -3.8)
+  assert.ok(view.x < walls.left + 0.21 && view.x > walls.left + 0.17)
   move(1, 0)
-  assert.ok(view.z > 0.81 && view.z < 0.85)
+  assert.ok(view.z > -3.86 && view.z < -3.81)
   move(-1, 0)
-  assert.ok(view.z > 1.4 && view.z < 1.5)
+  assert.ok(view.z > 1.29 && view.z < 1.34)
 })
 
 test('能从桌侧绕到窗前，斜向行走不会加速', () => {
-  const view = { x: 0, z: 2.02, yaw: 0 }
+  const view = { ...start }
   walk(view, 1, 1, 0.05)
-  assert.ok(Math.abs(Math.hypot(view.x, view.z - 2.02) - 0.083) < 1e-6)
+  assert.ok(Math.abs(Math.hypot(view.x, view.z - start.z) - 0.083) < 1e-6)
   view.x = 1.39
   for (let i = 0; i < 180; i++) walk(view, 0, 1, 1 / 60)
   assert.ok(view.z < -1.2)
   for (let i = 0; i < 48; i++) walk(view, -1, 0, 1 / 60)
-  for (let i = 0; i < 60; i++) walk(view, 0, 1, 1 / 60)
-  assert.ok(view.z < -2.4 && view.z > -2.7)
+  for (let i = 0; i < 120; i++) walk(view, 0, 1, 1 / 60)
+  assert.ok(view.z < -3.69 && view.z > -3.73)
 })
 
 test('蛋糕几何体的坐标和法线均有效', () => {
@@ -38,5 +41,68 @@ test('蛋糕几何体的坐标和法线均有效', () => {
     assert.ok(child.count > 0)
     for (const k of ['position', 'normal'])
       assert.ok(child.geometry.attributes[k].array.every(Number.isFinite))
+  }
+})
+
+test('卧室可完整建模，钢琴的 88 个音及各处互动都可定位', (t) => {
+  // Only image and font drawing need a browser. Build the real meshes and interaction volumes.
+  t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
+  const gradient = () => ({ addColorStop() {} })
+  const context = {
+    createLinearGradient: gradient,
+    createRadialGradient: gradient,
+    fillRect() {},
+    clearRect() {},
+    fillText() {},
+    beginPath() {},
+    ellipse() {},
+    stroke() {},
+    fill() {},
+  }
+  globalThis.document = {
+    createElement: () => ({ getContext: () => context }),
+    fonts: { load: () => Promise.resolve() },
+  }
+  t.after(() => {
+    delete globalThis.document
+  })
+  const scene = new Scene()
+  const room = makeRoom(scene)
+  room.updateClock()
+  room.updateFire(1, 1)
+  room.updateChandelier(1)
+  const names = new Set(room.targets.map((target) => target.name))
+  for (const name of ['gift', 'lamp', 'bed', 'book', 'music', 'hearth']) assert.ok(names.has(name), name)
+  for (let pitch = 21; pitch <= 108; pitch++) assert.ok(names.has('key-' + pitch))
+  for (const target of room.targets) {
+    const { x, y, z } = target.position
+    assert.ok(x > walls.left && x < walls.right && z > walls.back && z < walls.front, target.name)
+    assert.ok(y > 0 && y < walls.height, target.name)
+  }
+})
+
+// Flood the walkable floor in 10 cm steps; a shortcut must also be reachable on foot.
+test('各导览点与生日桌相通，不能走进家具内部', () => {
+  for (const [id, [x, z]] of Object.entries(fixtures)) assert.ok(!walkable(x, z), id)
+  assert.ok(walkable(start.x, start.z))
+  const queue = [[Math.round(start.x * 10), Math.round(start.z * 10)]]
+  const visited = new Set()
+  for (const [x, z] of queue) {
+    for (const [u, v] of [
+      [x + 1, z],
+      [x - 1, z],
+      [x, z + 1],
+      [x, z - 1],
+    ]) {
+      const key = u + ',' + v
+      if (!visited.has(key) && walkable(u / 10, v / 10)) {
+        visited.add(key)
+        queue.push([u, v])
+      }
+    }
+  }
+  for (const { name, x, z } of stops) {
+    assert.ok(walkable(x, z), name)
+    assert.ok(visited.has(Math.round(x * 10) + ',' + Math.round(z * 10)), name)
   }
 })

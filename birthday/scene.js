@@ -2,6 +2,7 @@ import { contactPass } from './shadows.js'
 import * as T from 'three'
 import { candles, makeCake } from './cake.js'
 import { makeRoom } from './room.js'
+import { start } from './layout.js'
 import { walk } from './walk.js'
 import { batch, cos, polar, pow, sin, studio, surface, tube } from './geometry.js'
 
@@ -141,13 +142,17 @@ export function createScene(canvas) {
     scene.add(group)
     return { group, x, y, z, r, angle, i, pop: -10 }
   })
-  const target = { yaw: 0, pitch: -0.116, zoom: 1, x: 0, z: 2.02 }
+  const target = { ...start }
+  let pressedKey,
+    releaseAt = 0
   let width,
     height,
     elapsed = 0,
     burning = 1,
     bright = 1,
     light = true,
+    burningLogs = true,
+    intensity = 1,
     bob = 0,
     zoom = 1
   function resize() {
@@ -179,10 +184,14 @@ export function createScene(canvas) {
     burning = T.MathUtils.damp(burning, Number(lit), 9, dt)
     bright = T.MathUtils.damp(bright, Number(light), 6, dt)
     const t = still ? 0 : time
+    intensity = T.MathUtils.damp(intensity, Number(burningLogs), 6, dt)
+    room.uniforms.hearth.value = intensity * (1 + 0.07 * sin(6 * t) + 0.04 * cos(13 * t))
+    room.updateFire(t, intensity)
     dust.time.value = t
     material.uniforms.candlelight.value = burning
     room.uniforms.candles.value = burning * (1 + 0.035 * sin(13 * t))
     room.uniforms.light.value = bright
+    room.updateChandelier(bright)
     flames.forEach((pivot, i) => {
       pivot.visible = burning > 0.02
       pivot.scale.set(burning, burning * (1 + 0.07 * sin(10 * t + i * 7) + 0.05 * sin(17 * t + i)), burning)
@@ -197,6 +206,10 @@ export function createScene(canvas) {
       const lift = 0.47 * (1 - T.MathUtils.smoothstep(Math.hypot(x - target.x, z - target.z), 0.21, 0.82))
       group.position.set(x + 0.015 * sin(t * 0.83 + i), y + lift + 0.03 * sin(t * 1.08 + 2 * i), z)
     }
+    if (pressedKey && time >= releaseAt) {
+      pressedKey.material.visible = false
+      pressedKey = null
+    }
     shadows.render(scene)
   }
   const ray = new T.Raycaster()
@@ -206,6 +219,18 @@ export function createScene(canvas) {
     const hits = ray.intersectObjects([cake, ...balloons, ...room.targets], true)
     for (const h of hits) {
       if (h.object.isSprite) continue
+      if (h.object.name.startsWith('key-')) {
+        if (pressedKey) pressedKey.material.visible = false
+        pressedKey = h.object
+        releaseAt = elapsed + 0.22
+        Object.assign(pressedKey.material, {
+          visible: true,
+          transparent: true,
+          opacity: 0.7,
+          depthWrite: false,
+        })
+        pressedKey.material.color.set('#ffb942')
+      }
       if (h.object.name) return h.object.name
       const balloon = floating.find((v) => v.group === h.object.parent)
       if (balloon) {
@@ -217,7 +242,7 @@ export function createScene(canvas) {
     return null
   }
   function dispose() {
-    const resources = new Set([room.uniforms.grain.value])
+    const resources = new Set([room.uniforms.grain.value, room.uniforms.occlusion.value])
     scene.traverse((obj) => {
       if (obj.isInstancedMesh) resources.add(obj)
       if (obj.geometry) resources.add(obj.geometry)
@@ -234,6 +259,10 @@ export function createScene(canvas) {
     target,
     hit,
     dispose,
+    fireplace() {
+      burningLogs = !burningLogs
+      return burningLogs
+    },
     lights() {
       light = !light
       return light

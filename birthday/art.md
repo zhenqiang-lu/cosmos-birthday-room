@@ -1,5 +1,19 @@
-# 星空背景
+# 卧室美术素材
 
-使用内置 imagegen 生成，网页使用 WebP 格式的 `github-pages/birthday/sky.webp`。提示词如下。
+以下素材均由内置 imagegen 生成，转换为 WebP 后保存在 `github-pages/birthday/`。墙上四幅画共用一张纹理，通过画框的 UV 坐标选择不同区域。
+
+## paris.webp
+
+Wide 2:1 panoramic environment background asset for a realistic 3D room, cinematic nighttime Paris-inspired European city from a high floor, NO window frame, no room, no foreground objects. Unobstructed night panorama. Exquisitely detailed and enchanting. Bottom 42 percent of the wide frame: rooftops of a European city with a river in the distance and low elegant historic cream stone apartment blocks, slate blue mansard roofs, dormers, countless warm golden glowing windows, shimmering reflections, treetops, silhouettes of slender domes and spires in the distance. Skyline dips slightly in center. Top 58 percent of the frame: rich deep blue and cool violet indigo late twilight sky with scattered delicate pinprick stars, a few streaks of wispy lavender clouds, faint purple-pink glow near horizon. A single small pale luminous full moon in upper right. Intimate uplifting magical night, cinematic soft atmospheric haze, high-end photographic matte painting, romantic sparkling amber bokeh of city lights. No lettering, no people, no interior, no border.
+
+## gallery.webp
+
+Create a texture atlas for 3D bedroom walls: square image, completely filled by a seamless 2x2 grid of FOUR DISTINCT SQUARE full bleed fine art prints with no margins. Each square takes up exactly one quadrant. Beautiful, softly painted vintage impressionist oil paintings, late 19th century gallery, visible impasto brushwork, extremely refined. Top left: a blush garden of pink and ivory roses and peonies in a dramatic tall blue and white porcelain vase on a rich dark muted teal background. Top right: dreamy rose garden in spring with pale clouds and golden sunlight on a French cottage, rich green foliage, abundant pink flowers. Bottom left: serene impressionist view of a lavender sunset on a mirror lake with mountains and pine trees. Bottom right: a sunlit Mediterranean harbor with sailboats reflecting in cerulean water, hazy village among cypress trees. No graphic borders, absolutely no frames or divisions, no space between artworks, no writing, no signature, no text whatsoever; front facing flat image, the upper and lower halves and right and left halves equal size.
+
+## rug.webp
+
+A full frame square albedo texture for a 3D model, perfect orthographic scan looking straight down on exquisite antique ROUND Persian wool rug, fully visible, occupying 99% width on a plain single ivory background. Perfect circle centered exactly. Dense detailed woven wool, elegant symmetrical intricate floral vines and tiny flowers and arabesques, gorgeous rich dark garnet red main field, warm pale ivory ornamental central medallion and rich intricate dark indigo border and muted golden and pale dusty rose threads. Exquisite heirloom from an opulent cozy Parisian apartment. Absolutely flat, no room, no objects, no shadows or perspective, no letters, no folds, no fringe. Beautiful, realistic and tactile.
+
+## sky.webp（原版星空，保留作备用素材）
 
 Stylized concept art, a wide 16:9 landscape background plate for an immersive, whimsical 3D birthday scene. ONLY an empty dreamy night sky with a sea of fluffy cotton candy clouds seen from above. Upper 70 percent is calm wide open negative space, smooth luminous gradient from deep rich midnight indigo at the top to periwinkle violet-blue then lavender with the warmest subtle pink glow low on the center horizon. Scattered sparse tiny pinprick stars of varying sizes with a few luminous gold and white four-point twinkles. Frame the bottom 30 percent and low sides with layered banks of beautifully soft volumetric rounded billowing clouds, lilac and blue-violet shadows, soft peach pink rim light on their tops. Clouds rise a little higher at left and right edges and dip low in the middle. The very bottom edge is darker purple cloud shadow. Premium 3D animated film aesthetic with silky soft gradients, magical atmospheric depth, polished, gentle and enchanting. No subjects, no moon, no buildings, no landscape, no objects, no balloons, no text, no lettering, no graphics, no border, no watermark.
