@@ -1,4 +1,23 @@
-# 月薪三千 · 打工人模拟器
+# 生日快乐
+
+主页是可自由行走的第一人称 3D 生日卧室，用 Three.js 和 WebGL 2 实时绘制。需要支持 WebGL 2 的浏览器。
+
+- 拖动画面环顾，WASD、方向键或左下角摇杆行走。滚轮缩放，按 Home 或点右上角回转箭头回到蛋糕前。
+- 点蛋糕吹灭或点亮蜡烛，点气球、礼盒、台灯和桌上的笔记本试试。右上角音符可以开关生日歌。
+- 愿望只在本次页面动画中显示，不保存或上传。
+
+## 本地运行与部署
+
+使用 Node.js 22.13+ 及 npm。运行 `npm ci` 后，`npm run dev` 启动开发服务器，`npm test` 构建应用并运行测试，`npm run lint` 检查代码。
+
+- `birthday/` 是场景和交互源代码。`app/` 和 `github-pages/index.html` 共用同一套场景和样式。
+- `npm ci` 会自动生成静态入口 `github-pages/birthday/scene.js`。修改场景后运行 `npm run build:pages`，再用 `python3 -m http.server 8080 --directory github-pages` 预览静态页。
+- 推送 main 后由 GitHub Actions 构建并发布 `github-pages/`。静态资源使用相对路径，支持项目子目录。
+- 星空背景的生成说明见 [art.md](birthday/art.md)。Dancing Script 字体的许可随静态页提供。
+
+## 原小游戏 · 月薪三千
+
+保留原项目的离线和微信小游戏构建入口，首页不再加载这些模块。以下说明仅适用于原小游戏。
 
 第一人称 3D 打工生活小游戏。左下摇杆控制前后和侧移，右下带眼睛图标的摇杆控制转头、抬头和低头。轻推微调，按住持续转动，松手停止。支持双指同时移动和转向，也可直接滑动画面。点击物件标签会自动走近并互动，手动操作可随时中断。两根摇杆之间的黄色按钮继续当前剧情。
 
@@ -34,34 +53,15 @@
 
 月底查看收支和目标。存款达到 2400 元可搬进单人公寓，次月房租变成 1700 元。存够 4500 元可辞职旅行。累计加班 60 小时可接受晋升，职级和任务量增加，月薪保持 3000 元。连续两个月结余不超过 100 元可解锁「合租常驻客」。
 
-## 本地运行与打包
-
-静态网页在 `github-pages/`，可放在网站根目录或子目录，保留相对路径。原有 GitHub Pages 工作流在 main 推送后发布该目录。可用以下命令在本机预览。
+## 原小游戏打包
 
 ```sh
-python3 -m http.server 8080 --directory github-pages
-```
-
-打开 [本地游戏](http://127.0.0.1:8080/)。应用首页和打包工具使用 Node.js 22.13+ 和 npm。
-
-```sh
-npm ci
-npm run dev
 npm run build:offline
 npm run build:wechat
-npm test
-npm run lint
 ```
 
 - 离线版为 `outputs/salary3000.html`，包含全部图片、音效和脚本，可直接用桌面浏览器打开。
 - 微信开发者工具选择「小游戏」，导入 `outputs/wechat-game/`。默认使用游客配置，正式发布需换成自己的小游戏 AppID。入口使用微信 WebGL 画布、触摸、音频、输入弹窗和本地缓存接口，不依赖 WebView。
-- 静态版和微信版可以用以下命令打包。
-
-```sh
-(cd github-pages && zip -XFS ../outputs/salary3000-h5.zip index.html styles.css js/*.js assets/*.png assets/audio/*.wav)
-(cd outputs/wechat-game && zip -XFS ../salary3000-wechat.zip game.js game.json project.config.json assets/*.png assets/audio/*.wav)
-```
-
 ## 文件
 
 - `github-pages/js/game.js` 管理时间、经济、工作和随机事件，`story.js` 提供剧情与选项。

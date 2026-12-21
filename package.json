@@ -13,13 +13,17 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "build:wechat": "node build/minigame.mjs",
-    "build:offline": "node build/offline.mjs"
+    "build:offline": "node build/offline.mjs",
+    "build:pages": "esbuild birthday/boot.js --bundle --minify --format=esm --outfile=github-pages/birthday/scene.js",
+    "prepare": "npm run build:pages",
+    "prebuild": "npm run build:pages"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
     "next": "16.2.6",
     "react": "19.2.6",
-    "react-dom": "19.2.6"
+    "react-dom": "19.2.6",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",

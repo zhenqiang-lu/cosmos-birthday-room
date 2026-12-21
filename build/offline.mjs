@@ -26,8 +26,8 @@ const { outputFiles } = await build({
   charset: 'utf8',
   target: 'es2019',
 })
-const css = await readFile(root + 'styles.css', 'utf8')
-const html = (await readFile(root + 'index.html', 'utf8'))
+const css = await readFile('build/legacy/styles.css', 'utf8')
+const html = (await readFile('build/legacy/index.html', 'utf8'))
   .replaceAll('./assets/icon.png', assets['icon.png'])
   .replace('<link rel="stylesheet" href="./styles.css">', () => '<style>' + css + '</style>')
   .replace(

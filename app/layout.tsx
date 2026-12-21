@@ -2,16 +2,16 @@ import type { Metadata, Viewport } from "next";
 import "../github-pages/styles.css";
 
 export const metadata: Metadata = {
-  title: "月薪三千 · 打工人模拟器",
-  description: "从合租房醒来，挤地铁、赶报表，攒下属于自己的一间房。",
-  icons: { icon: "/assets/icon.png", apple: "/assets/icon.png" },
+  title: "生日快乐",
+  description: "走进生日卧室，许个愿，吹灭蜡烛，点亮满天烟花。",
+  icons: { icon: "/birthday/cake.svg" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#36291f",
+  themeColor: "#17115e",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

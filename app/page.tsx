@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { mountGame } from "../github-pages/js/main.js";
+import { mountBirthday } from "../birthday/main.js";
 
 export default function Home() {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (canvas.current) return mountGame(canvas.current, "/assets/");
+    if (scene.current) return mountBirthday(scene.current);
   }, []);
 
   return (
-    <main>
-      <canvas ref={canvas} aria-label="月薪三千 · 打工人模拟器" />
-      <p role="status">闹钟响了…</p>
+    <main ref={scene}>
+      <h1 aria-label="生日快乐">生日快乐</h1>
+      <canvas aria-label="生日卧室，可拖动环顾，用方向键或屏幕摇杆行走" tabIndex={0} />
     </main>
   );
 }
