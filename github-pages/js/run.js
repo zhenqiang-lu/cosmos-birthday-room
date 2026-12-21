@@ -63,20 +63,17 @@ export function run(canvas, host) {
       notify('本机存档不可用，本次进度仅在当前页面保留。')
     }
   }
-  function load(name) {
-    if (name in ui.images) return
-    ui.images[name] = null
+  function loadIcon() {
     const img = host.image()
     img.onload = () => {
-      ui.images[name] = img
+      ui.images.icon = img
       dirty = true
     }
     img.onerror = () => {
-      delete ui.images[name]
-      notify('图片未加载，请检查资源目录。')
-      host.ready()
+      notify('图标未加载，请检查资源目录。')
+      dirty = true
     }
-    img.src = host.asset(name + (name === 'icon' ? '.png' : '.jpg'))
+    img.src = host.asset('icon.png')
   }
   function resize(width, height, dpr, extra = 0) {
     scale =
@@ -160,7 +157,6 @@ export function run(canvas, host) {
     ctx.clearRect(0, 0, w + 1, h + 1)
     paint(ui, Date.now())
     graphics.draw(world, camera)
-    host.qr(ui.qr, scale)
     host.ready()
     sound()
   }
@@ -324,12 +320,10 @@ export function run(canvas, host) {
       area = s.area
     if (!s.muted && id !== 'mute') host.tap()
     if (id === 'close') {
-      ui.panel = ['friend', 'support'].includes(ui.panel) ? ui.parent : null
+      ui.panel = null
     } else if (id.startsWith('@')) {
-      ui.parent = ui.panel
       ui.panel = id.slice(1)
       ui.page = 0
-      if (['friend', 'support'].includes(ui.panel)) load(ui.panel)
     } else if (id === 'page') ui.page = (ui.page + 1) % Math.ceil(s.ledger.length / 6)
     else if (id === 'mute') s.muted = !s.muted
     else if (id === 'slow') s.slow = !s.slow
@@ -457,7 +451,7 @@ export function run(canvas, host) {
     }
     return id
   }
-  load('icon')
+  loadIcon()
   focus()
   tick()
   return {

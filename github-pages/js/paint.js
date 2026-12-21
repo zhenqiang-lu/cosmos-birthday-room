@@ -461,112 +461,72 @@ export function painter(c) {
       c.fillStyle = 'rgba(26,25,28,' + ui.fade + ')'
       c.fillRect(0, 0, w, h)
     }
-    ui.qr = null
     if (panel) {
       hits.length = 0
       act('close', 0, 0, w, h)
       c.fillStyle = '#1c130fa6'
       c.fillRect(0, 0, w, h)
-      if (panel === 'support' || panel === 'friend') {
-        const tip = panel === 'support'
-        const ratio = tip ? 643 / 845 : 950 / 1296
-        const ih = Math.min(h - (short ? 36 : 148), (w * 0.87) / ratio, 580),
-          iw = ih * ratio
-        const pw = short ? iw + 285 : Math.min(w - 22, Math.max(iw + 36, 346)),
-          ph = short ? ih + 20 : ih + 118
-        const x = (w - pw) / 2,
-          y = (h - ph) / 2,
-          ix = short ? x + 12 : (w - iw) / 2,
-          iy = short ? y + 10 : y + 54
-        paper(x, y, pw, ph)
-        act('ignore', x, y, pw, ph)
-        const cx = short ? x + iw + 140 : w / 2
-        text(tip ? '打赏开发者' : '添加开发者为好友', cx, short ? h / 2 - 42 : y + 29, 20, ink, 750, 'center')
-        if (images[panel]) c.drawImage(images[panel], ix, iy, iw, ih)
-        ui.qr = { panel, ix, iy, iw, ih }
-        text(
-          tip ? '微信扫码，自愿打赏真实金额' : '打开微信扫一扫，添加好友',
-          cx,
-          short ? h / 2 + 2 : iy + ih + 20,
-          15,
-          ink,
-          600,
-          'center',
-        )
-        text(
-          tip ? '与游戏余额和进度无关' : '也可截图后在微信中识别',
-          cx,
-          short ? h / 2 + 28 : iy + ih + 42,
-          13,
-          '#805c42',
-          500,
-          'center',
-        )
-        icon('x', x + pw - 24, y + 25, 24, ink)
-        act('close', x + pw - 50, y, 50, 50)
-      } else {
-        const data = menu(s, panel, ui.page)
-        const pw = Math.min(w - 26, 430)
-        const lines = wrap(data.body, pw - 50, 16)
-        const rh = 30,
-          oh = 55
-        const ph = 84 + lines.length * 24 + data.rows.length * rh + data.options.length * oh
-        const scale = Math.min(1, (h - 24) / ph)
-        const x = w / 2 - (pw * scale) / 2,
-          y = (h - ph * scale) / 2
-        c.save()
-        c.translate(x, y)
-        c.scale(scale, scale)
-        paper(0, 0, pw, ph)
-        act('ignore', x, y, pw * scale, ph * scale)
-        stroke('#ffcf67', 8, 23, 40, Math.min(pw - 50, data.title.length * 21 + 24), 38)
-        text(data.title, 22, 31, 22, ink, 800, 'left', pw - 73)
-        icon('x', pw - 27, 29, 23, ink)
-        act('close', x + (pw - 54) * scale, y, 54 * scale, 54 * scale)
-        let yy = 70
-        for (const v of lines) {
-          text(v, 24, yy, 16, '#573e2d', 500)
-          yy += 24
-        }
-        for (const [a, b] of data.rows) {
-          stroke('#dcc6a2', 1, 24, yy - 8, pw - 24, yy - 8)
-          text(a, 25, yy + 6, 15, ink, 500)
-          text(b, pw - 25, yy + 6, 16, b.startsWith('+') ? '#37715b' : ink, 650, 'right')
-          yy += rh
-        }
-        yy += 3
-        data.options.forEach(([label, id, desc], i) => {
-          const highlight =
-            i === 0 &&
-            [
-              'salary',
-              'summary',
-              'transport',
-              'lunch',
-              'dinner',
-              'boss',
-              'conflict',
-              'pc',
-              'weekend',
-            ].includes(panel)
-          box(
-            19,
-            yy,
-            pw - 38,
-            45,
-            13,
-            hover === id ? '#ffe09a' : highlight ? gold : '#fffaeb',
-            '#8a6746',
-            1.4,
-          )
-          text(label, 34, yy + 22, 16, ink, 650)
-          if (desc) text(desc, pw - 34, yy + 22, 14, '#795032', 500, 'right', pw - 86 - label.length * 16)
-          else icon('arrow', pw - 43, yy + 22, 18, ink)
-          act(id, x + 19 * scale, y + yy * scale, (pw - 38) * scale, 45 * scale)
-          yy += oh
-        })
-        c.restore()
+      const data = menu(s, panel, ui.page)
+      const pw = Math.min(w - 26, 430)
+      const lines = wrap(data.body, pw - 50, 16)
+      const rh = 30,
+        oh = 55
+      const ph = 84 + lines.length * 24 + data.rows.length * rh + data.options.length * oh
+      const scale = Math.min(1, (h - 24) / ph)
+      const x = w / 2 - (pw * scale) / 2,
+        y = (h - ph * scale) / 2
+      c.save()
+      c.translate(x, y)
+      c.scale(scale, scale)
+      paper(0, 0, pw, ph)
+      act('ignore', x, y, pw * scale, ph * scale)
+      stroke('#ffcf67', 8, 23, 40, Math.min(pw - 50, data.title.length * 21 + 24), 38)
+      text(data.title, 22, 31, 22, ink, 800, 'left', pw - 73)
+      icon('x', pw - 27, 29, 23, ink)
+      act('close', x + (pw - 54) * scale, y, 54 * scale, 54 * scale)
+      let yy = 70
+      for (const v of lines) {
+        text(v, 24, yy, 16, '#573e2d', 500)
+        yy += 24
       }
+      for (const [a, b] of data.rows) {
+        stroke('#dcc6a2', 1, 24, yy - 8, pw - 24, yy - 8)
+        text(a, 25, yy + 6, 15, ink, 500)
+        text(b, pw - 25, yy + 6, 16, b.startsWith('+') ? '#37715b' : ink, 650, 'right')
+        yy += rh
+      }
+      yy += 3
+      data.options.forEach(([label, id, desc], i) => {
+        const highlight =
+          i === 0 &&
+          [
+            'salary',
+            'summary',
+            'transport',
+            'lunch',
+            'dinner',
+            'boss',
+            'conflict',
+            'pc',
+            'weekend',
+          ].includes(panel)
+        box(
+          19,
+          yy,
+          pw - 38,
+          45,
+          13,
+          hover === id ? '#ffe09a' : highlight ? gold : '#fffaeb',
+          '#8a6746',
+          1.4,
+        )
+        text(label, 34, yy + 22, 16, ink, 650)
+        if (desc) text(desc, pw - 34, yy + 22, 14, '#795032', 500, 'right', pw - 86 - label.length * 16)
+        else icon('arrow', pw - 43, yy + 22, 18, ink)
+        act(id, x + 19 * scale, y + yy * scale, (pw - 38) * scale, 45 * scale)
+        yy += oh
+      })
+      c.restore()
     }
     if (ui.notice && time < ui.until) {
       const msg = ui.notice

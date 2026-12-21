@@ -140,10 +140,10 @@ test('首月到新月的模拟，长期搬家、晋升、辞职和周末', () =>
   act(s, 'ready')
   assert.notEqual(s.phase, 'roommate')
 })
-test('两张微信码独立展示，不触发游戏消费', () => {
+test('书桌便签和招聘收藏夹仅提供游戏内操作', () => {
   const s = newGame(10)
-  const options = menu(s, 'note').options
-  assert.equal(options.find(([t]) => t === '打赏开发者')[1], '@support')
-  assert.equal(options.find(([t]) => t === '添加开发者为好友')[1], '@friend')
+  const actions = (panel) => menu(s, panel).options.map(([, id]) => id)
+  assert.deepEqual(actions('note'), ['@ledger', '@store', '@travel'])
+  assert.deepEqual(actions('jobs'), ['close'])
   assert.equal(s.cash, 1530)
 })

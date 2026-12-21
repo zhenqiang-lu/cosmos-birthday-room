@@ -1,6 +1,6 @@
 # 月薪三千 · 内置 imagegen 提示词
 
-旧版场景图片保存在 `art/backgrounds/`，宣传图为本目录的 `promo.jpg`。两张微信二维码使用用户原始文件。
+旧版场景图片保存在 `art/backgrounds/`，宣传图为本目录的 `promo.jpg`。
 
 ## 通用前缀
 

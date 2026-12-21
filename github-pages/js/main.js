@@ -4,8 +4,7 @@ export function mountGame(canvas, base) {
   const asset = typeof base === 'function' ? base : (file) => base + file
   const sounds = {}
   let playing = null,
-    dialog,
-    qr
+    dialog
   function audio(name) {
     if (!sounds[name]) sounds[name] = new Audio(asset('audio/' + name + '.wav'))
     return sounds[name]
@@ -72,35 +71,10 @@ export function mountGame(canvas, base) {
         next.play().catch(() => {})
       }
     },
-    qr(data, scale) {
-      if (!data) {
-        qr?.remove()
-        qr = null
-        return
-      }
-      if (!qr) {
-        qr = new Image()
-        qr.alt = data.panel === 'support' ? '微信自愿打赏码' : '开发者微信二维码'
-        qr.src = asset(data.panel + '.jpg')
-        canvas.parentElement.append(qr)
-      }
-      const { ix, iy, iw, ih } = data
-      qr.style.cssText =
-        'position:absolute;left:' +
-        (left + ix * scale) +
-        'px;top:' +
-        (top + iy * scale) +
-        'px;width:' +
-        iw * scale +
-        'px;height:' +
-        ih * scale +
-        'px'
-    },
     dispose() {
       for (const a of Object.values(sounds)) a.pause()
       world.remove()
       dialog?.remove()
-      qr?.remove()
     },
   })
   function size() {

@@ -18,7 +18,6 @@ const game = run(wx.createCanvas(), {
   asset: (file) => 'assets/' + file,
   image: () => wx.createImage(),
   ready() {},
-  qr() {},
   dispose() {},
   load: (k) => wx.getStorageSync(k),
   save: (k, v) => wx.setStorageSync(k, v),

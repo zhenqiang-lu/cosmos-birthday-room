@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, access } from "node:fs/promises";
+import { readFile, access, readdir } from "node:fs/promises";
 import test from "node:test";
 
 test("应用首页渲染打工人游戏画布", async () => {
@@ -22,7 +22,11 @@ test("GitHub Pages 在子目录下独立运行，静态资源与构建版一致"
   assert.ok(html.includes('src="./js/boot.js"'));
   assert.doesNotMatch(html, /(?:href|src)=["']\//);
   await access("github-pages/styles.css");
-  for (const path of ["icon.png", "audio/music.wav", "support.jpg", "friend.jpg"]) {
+  for (const dir of ["github-pages/assets", "dist/client/assets"]) {
+    const images = (await readdir(dir)).filter(name => /\.(png|jpe?g|webp)$/i.test(name));
+    assert.deepEqual(images, ["icon.png"]);
+  }
+  for (const path of ["icon.png", "audio/music.wav"]) {
     assert.deepEqual(await readFile("github-pages/assets/"+path), await readFile("dist/client/assets/"+path));
   }
 });

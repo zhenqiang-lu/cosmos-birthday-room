@@ -270,9 +270,7 @@ export function menu(s, key, page = 0) {
     case 'memo':
       return choice('备忘录', '“什么时候才能不用加班”\n创建于入职第一天，修改于昨天。', [back])
     case 'jobs':
-      return choice('收藏夹 · 招聘网站', '搜索记录：双休、朝九晚五、离家近。最近搜索了 87 次。', [
-        ['添加开发者为好友', '@friend', '微信扫码'],
-      ])
+      return choice('收藏夹 · 招聘网站', '搜索记录：双休、朝九晚五、离家近。最近搜索了 87 次。', [back])
     case 'lunch':
     case 'dinner':
       return choice(
@@ -295,8 +293,6 @@ export function menu(s, key, page = 0) {
         ['翻开记账本', '@ledger', '¥' + s.cash],
         ['小卖铺送货上门', '@store'],
         ['看看旅行照片', '@travel'],
-        ['添加开发者为好友', '@friend', '微信扫码'],
-        ['打赏开发者', '@support', '彩蛋 · 微信扫码'],
       ])
     case 'travel':
       return choice(

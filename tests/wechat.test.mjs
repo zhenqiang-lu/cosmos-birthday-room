@@ -5,7 +5,7 @@ import { build } from 'esbuild'
 import vm from 'node:vm'
 
 // Exercise the platform adapter with touch input in a DOM-free context.
-test('微信模拟触控可完成彩蛋、起名、通勤、冲咖啡，两个摇杆可独立操作', async () => {
+test('微信模拟触控可查看便签、起名、通勤、冲咖啡，两个摇杆可独立操作', async () => {
   const { outputFiles } = await build({
     entryPoints: ['minigame/entry.js'],
     bundle: true,
@@ -89,13 +89,8 @@ test('微信模拟触控可完成彩蛋、起名、通勤、冲咖啡，两个�
   }
   click(477, 94)
   for (let n = 0; n < 125; n++) advance()
-  assert.ok(labels.includes('打赏开发者'))
-  click(422, 315)
-  assert.ok(files.has('assets/support.jpg'))
-  click(20, 20)
-  click(422, 275)
-  assert.ok(files.has('assets/friend.jpg'))
-  click(20, 20)
+  for (const label of ['翻开记账本', '小卖铺送货上门', '看看旅行照片']) assert.ok(labels.includes(label))
+  assert.deepEqual([...files], ['assets/icon.png'])
   click(20, 20)
   click(635, 319)
   assert.equal(save.name, '小路')

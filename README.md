@@ -6,8 +6,7 @@
 
 - 首次点击「起床洗漱」可以取名字。右上角齿轮可改名、关闭晃动、查看说明或清空存档。电脑用 WASD 行走，鼠标按住拖动或方向键环顾，E 与附近物件互动，回车推进剧情，Esc 关闭面板或回到当前场景的初始位置。
 - 点钱包打开流水账，点右上角笔记本查看长期目标。第 2 天起，清晨点左上角时间可以选择加班策略，按日模拟最多 7 天，到月底自动停下。
-- 在出租屋点「书桌便签」，可以翻账本、买东西、看旅行照片，也能找到「添加开发者为好友」和「打赏开发者」。公司电脑的浏览器收藏夹也有好友入口。
-- 两个彩蛋分别展示随包附带的原始微信二维码。打赏由玩家在游戏外自愿完成，不发放道具，也不修改游戏存款。发布包中会包含这两张图片。
+- 在出租屋点「书桌便签」，可以翻账本、买东西、看旅行照片。公司电脑的浏览器收藏夹里有招聘网站。
 - 游戏保存在当前设备的本地存储，键名为 `salary3000-v1`。不同域名、浏览器、离线文件和微信小游戏的存档相互独立。
 
 ## 出门与通勤
@@ -59,8 +58,8 @@ npm run lint
 - 静态版和微信版可以用以下命令打包。
 
 ```sh
-(cd github-pages && zip -X ../outputs/salary3000-h5.zip index.html styles.css js/*.js assets/*.jpg assets/*.png assets/audio/*.wav)
-(cd outputs/wechat-game && zip -X ../salary3000-wechat.zip game.js game.json project.config.json assets/*.jpg assets/*.png assets/audio/*.wav)
+(cd github-pages && zip -XFS ../outputs/salary3000-h5.zip index.html styles.css js/*.js assets/*.png assets/audio/*.wav)
+(cd outputs/wechat-game && zip -XFS ../salary3000-wechat.zip game.js game.json project.config.json assets/*.png assets/audio/*.wav)
 ```
 
 ## 文件
