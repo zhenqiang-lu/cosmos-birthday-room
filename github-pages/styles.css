@@ -168,6 +168,14 @@ button[aria-pressed='true'] {
   background-color: #ea72a5;
   box-shadow: 0 0 18px #fd92d580;
 }
+.tools .ambience[aria-pressed='true'] {
+  color: #fff3b8;
+  border-color: #ffdf9db5;
+  background-color: #8f522780;
+  box-shadow:
+    0 0 14px #ffc77455,
+    inset 0 0 12px #ffdf8440;
+}
 .actions {
   bottom: calc(var(--safe) + 4.6dvh);
   left: 50%;

@@ -124,7 +124,7 @@ function fireplace(k) {
 }
 
 function readingNook(k) {
-  const { box, oval, section, shadow, turned, lamp, ring, teacup, plant, target, art, glow, line } = k
+  const { box, oval, section, shadow, turned, lamp, ring, teacup, plant, target, art, line } = k
   section(anchor('sofa'), -Math.PI / 2, () => {
     shadow(0, 0.024, 0, 3.39, 2.53, 0.85)
     for (const d of [-1, 1])
@@ -220,7 +220,7 @@ function readingNook(k) {
     arch.push([x, y, 6.246])
     if (i % 2) {
       oval([x, y - 0.04, 6.246], [0.034, 0.043, 0.034], '#ffeca5', luminous)
-      glow([x, y - 0.046, 6.206], 0.426)
+      k.fairyLight([x, y - 0.046, 6.206], 0.426)
     }
   }
   line(arch, 0.007, brass, metal)

@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, TextureLoader, PerspectiveCamera, Raycaster } from 'three'
+import { Scene, Texture, TextureLoader, PerspectiveCamera, Raycaster, Object3D } from 'three'
+import { createAtmosphere } from '../birthday/atmosphere.js'
+import { musicBox } from '../birthday/music.js'
 import { fixtures, start, stops, walls } from '../birthday/layout.js'
 import { makeRoom } from '../birthday/room.js'
 import { walkable, walk } from '../birthday/walk.js'
@@ -55,6 +57,12 @@ test('卧室可完整建模，钢琴的 88 个音及各处互动都可定位', a
     clearRect() {},
     fillText() {},
     beginPath() {},
+    save() {},
+    restore() {},
+    moveTo() {},
+    quadraticCurveTo() {},
+    clip() {},
+    arc() {},
     ellipse() {},
     stroke() {},
     fill() {},
@@ -118,6 +126,71 @@ test('卧室可完整建模，钢琴的 88 个音及各处互动都可定位', a
     room.bear.update(0.2, false)
     room.bear.update(2, false)
   })
+  await t.test('环境动效随蜡烛、琴键和炉火变化，关闭后不会重播', (t) => {
+    globalThis.Path2D = class {}
+    t.after(() => {
+      delete globalThis.Path2D
+    })
+    const effects = createAtmosphere(scene, room, [new Object3D()])
+    const group = scene.getObjectByName('atmosphere')
+    const paper = group.getObjectByName('confetti')
+    const embers = group.getObjectByName('embers')
+    const smokeAge = group.getObjectByName('vapour').material.uniforms.age
+    const camera = new PerspectiveCamera()
+    const advance = (time, still, lit, heat) => effects.update(time, 0.05, still, camera, 750, lit, heat)
+    advance(0, false, true, 1)
+    assert.equal(paper.visible, false)
+    assert.ok(embers.visible)
+    assert.equal(room.cups.length, 4)
+    effects.celebrate()
+    effects.playNote(60)
+    advance(0.05, false, false, 0)
+    assert.ok(paper.visible)
+    assert.ok(smokeAge.value < 0.1)
+    assert.equal(embers.visible, false)
+    const note = group.children.find((o) => o.isSprite && o.visible)
+    assert.ok(note)
+    const y = note.position.y
+    advance(0.1, false, false, 0)
+    assert.ok(note.position.y > y)
+    advance(0.15, true, false, 0)
+    assert.equal(group.visible, false)
+    advance(0.2, false, false, 1)
+    assert.ok(group.visible)
+    assert.ok(!paper.visible && !note.visible && smokeAge.value > 3)
+  })
+})
+
+test('灯串和音符跟随音频时钟，暂停或切回页面时不会补播过期音符', (t) => {
+  const clock = {
+    currentTime: 0,
+    createOscillator: () => ({ frequency: {}, connect: (node) => node, start() {}, stop() {} }),
+    createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }),
+    resume() {},
+    suspend() {},
+    close() {},
+  }
+  globalThis.AudioContext = function () {
+    return clock
+  }
+  const music = musicBox()
+  t.after(() => {
+    music.dispose()
+    delete globalThis.AudioContext
+  })
+  assert.equal(music.currentNote(), undefined)
+  music.toggle()
+  assert.equal(music.currentNote(), 72)
+  assert.equal(music.currentNote(), undefined)
+  clock.currentTime = 0.37
+  assert.equal(music.currentNote(), 72)
+  music.toggle()
+  clock.currentTime = 0.49
+  assert.equal(music.currentNote(), undefined)
+  music.toggle()
+  assert.equal(music.currentNote(), 74)
+  clock.currentTime = 3
+  assert.equal(music.currentNote(), undefined)
 })
 
 // Flood the walkable floor in 10 cm steps; a shortcut must also be reachable on foot.

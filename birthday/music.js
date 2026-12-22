@@ -28,6 +28,7 @@ export const tune = [
   [65, 3],
 ]
 export function musicBox() {
+  const scheduled = []
   let audio,
     timer,
     next,
@@ -44,9 +45,12 @@ export function musicBox() {
     oscillator.stop(at + 1.7)
   }
   function schedule() {
+    // A background tab can continue playing while animation frames are paused.
+    while (scheduled.length && scheduled[0].at < audio.currentTime - 0.22) scheduled.shift()
     next = Math.max(next, audio.currentTime)
     while (next < audio.currentTime + 0.75) {
       const [pitch, length] = tune[index]
+      scheduled.push({ pitch: pitch + 12, at: next })
       note(pitch + 12, next, 0.105)
       note(pitch + 24, next, 0.022)
       if (length >= 1) note(pitch - 12, next, 0.056)
@@ -57,6 +61,13 @@ export function musicBox() {
   // Playing the keyboard must not resume a paused birthday song.
   let piano
   return {
+    // Only pulse the room when a scheduled note actually reaches the speakers.
+    currentNote() {
+      if (!timer) return
+      let note
+      while (scheduled.length && scheduled[0].at <= audio.currentTime) note = scheduled.shift()
+      if (note && audio.currentTime - note.at < 0.22) return note.pitch
+    },
     playKey(pitch) {
       piano ??= new AudioContext()
       piano.resume()
@@ -80,6 +91,7 @@ export function musicBox() {
     },
     dispose() {
       clearInterval(timer)
+      scheduled.length = 0
       audio?.close()
       piano?.close()
     },

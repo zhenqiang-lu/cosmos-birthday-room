@@ -190,5 +190,16 @@ export function makeRoom(scene) {
   }
 
   const uniforms = finish()
-  return { uniforms, targets, updateClock, updateFire, updateChandelier, updatePresents, snow, bear }
+  return {
+    uniforms,
+    targets,
+    updateClock,
+    updateFire,
+    updateChandelier,
+    updatePresents,
+    snow,
+    bear,
+    cups: kit.cups,
+    updateLights: kit.updateLights,
+  }
 }

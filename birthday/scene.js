@@ -4,6 +4,7 @@ import { candles, makeCake } from './cake.js'
 import { makeRoom } from './room.js'
 import { start } from './layout.js'
 import { walk } from './walk.js'
+import { createAtmosphere } from './atmosphere.js'
 import { batch, cos, polar, pow, sin, studio, surface, tube } from './geometry.js'
 
 function balloon(material, color) {
@@ -130,6 +131,7 @@ export function createScene(canvas) {
   cake.position.y = 1.38
   cake.scale.setScalar(0.212)
   scene.add(cake)
+  const atmosphere = createAtmosphere(scene, room, flames)
   const floating = [
     [-1.22, 1.97, -0.78, 0.262, -0.15, '#ff8197'],
     [-0.953, 1.947, -0.59, 0.213, 0.18, '#ffbc55'],
@@ -189,7 +191,9 @@ export function createScene(canvas) {
     room.updateFire(t, intensity)
     room.updatePresents(t, dt, still)
     room.bear.update(dt, still)
-    room.snow.update(dt, still, canvas.height * camera.projectionMatrix.elements[5] * 0.5)
+    const pixels = canvas.height * camera.projectionMatrix.elements[5] * 0.5
+    room.snow.update(dt, still, pixels)
+    atmosphere.update(t, dt, still, camera, pixels, lit, intensity)
     dust.time.value = t
     material.uniforms.candlelight.value = burning
     room.uniforms.candles.value = burning * (1 + 0.035 * sin(13 * t))
@@ -263,6 +267,8 @@ export function createScene(canvas) {
     target,
     pick,
     hit,
+    playNote: atmosphere.playNote,
+    celebrate: atmosphere.celebrate,
     snow: room.snow,
     dispose,
     fireplace() {

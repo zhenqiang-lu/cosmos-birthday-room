@@ -15,6 +15,8 @@ export function detailing(scene, kit) {
   const { box, pole, oval, line, shadow, shape, section, matrix } = kit
   const loader = new T.TextureLoader()
   const targets = []
+  const bulbs = []
+  const cups = []
   function place(thing, pos) {
     thing.position.set(...pos)
     thing.applyMatrix4(matrix)
@@ -51,6 +53,18 @@ export function detailing(scene, kit) {
     const sprite = place(new T.Sprite(glowMaterial), p)
     sprite.scale.set(size, size, 1)
     return sprite
+  }
+  function fairyLight(p, size) {
+    const sprite = glow(p, size)
+    const { x, z } = sprite.position
+    bulbs.push({ sprite, size, phase: 2.6 * x + 0.8 * z })
+  }
+  function updateLights(time, beat, still) {
+    for (const { sprite, size, phase } of bulbs) {
+      const sweep = (0.5 + 0.5 * cos(phase - time * 1.85)) ** 3
+      const strength = still ? 1 : 0.66 + 0.93 * sweep + beat * (0.44 + 0.25 * sin(phase))
+      sprite.scale.setScalar(size * strength)
+    }
   }
   function picture(map, p, w, h, brightness = 1) {
     map.colorSpace = T.SRGBColorSpace
@@ -260,6 +274,7 @@ export function detailing(scene, kit) {
     }
   }
   function teacup(x, y, z, s = 1) {
+    cups.push(new T.Vector3(x, y + 0.12 * s, z).applyMatrix4(matrix))
     turned(
       [x, y, z],
       [
@@ -303,6 +318,9 @@ export function detailing(scene, kit) {
     place,
     target,
     glow,
+    fairyLight,
+    updateLights,
+    cups,
     picture,
     art,
     ring,

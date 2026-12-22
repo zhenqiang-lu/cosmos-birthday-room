@@ -6,6 +6,7 @@ import { musicBox } from './music.js'
 const paths = {
   compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 8l-2.35 5.65L8 16l2.35-5.65Z',
   arrow: 'M6 9l6 6 6-6',
+  sparkles: 'M10 4Q11 12 18 12Q11 13 10 21Q9 13 2 12Q9 12 10 4ZM18 2v6M15 5h6M19 16v5M16.5 18.5h5',
   photo: 'M4 3h16v18H4ZM4 17l5-6 4 4 3-3 4 5M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
   flip: 'M5 7V3L1 7l4 4V7h10a6 6 0 1 1 0 12H9M5 15v4',
   view: 'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z',
@@ -40,6 +41,7 @@ const controls = `
     </nav>
   </details>
   <div class="tools">
+    <button class="ambience" aria-label="环境动效" aria-pressed="true">${icon('sparkles')}</button>
     <button class="music" aria-label="播放生日歌" title="播放生日歌" aria-pressed="false">${icon('music')}</button>
     <button class="reset" aria-label="回到蛋糕前" title="回到蛋糕前">${icon('reset')}</button>
   </div>
@@ -117,11 +119,15 @@ export function mountBirthday(root) {
     toast.classList.add('show')
     timeout = setTimeout(() => toast.classList.remove('show'), 2600)
   }
+  function celebrate() {
+    model.celebrate()
+    fx.celebrate()
+  }
   function toggle() {
     lit = !lit
     find('.blow').innerHTML = lit ? icon('wind') + '吹蜡烛' : icon('fire') + '点蜡烛'
     if (!lit) {
-      fx.celebrate()
+      celebrate()
       message('生日快乐，愿你岁岁欢喜！')
     }
   }
@@ -129,6 +135,19 @@ export function mountBirthday(root) {
   const guide = find('.guide')
   const hover = find('.hover-label')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const ambience = find('.ambience')
+  let animated
+  function setAmbience(active) {
+    animated = active
+    ambience.setAttribute('aria-pressed', String(active))
+    ambience.title = active ? '关闭环境动效' : '开启环境动效'
+  }
+  setAmbience(!motion.matches)
+  on(motion, 'change', () => setAmbience(!motion.matches))
+  click('ambience', () => {
+    setAmbience(!animated)
+    message(animated ? '已开启环境动效' : '已关闭环境动效')
+  })
   function visit({ x, z, yaw, pitch, hint }) {
     clearHover()
     guide.open = false
@@ -151,7 +170,7 @@ export function mountBirthday(root) {
     if (e.relatedTarget && !guide.contains(e.relatedTarget)) guide.open = false
   })
   click('reset', () => visit(initial))
-  click('fireworks', () => fx.celebrate())
+  click('fireworks', celebrate)
   click('music', () => {
     const active = music.toggle()
     const el = find('.music')
@@ -291,7 +310,9 @@ export function mountBirthday(root) {
     const item = model.hit(x, y)
     if (!item) return
     if (item.name.startsWith('key-')) {
-      music.playKey(Number(item.name.slice(4)))
+      const pitch = Number(item.name.slice(4))
+      music.playKey(pitch)
+      model.playNote(pitch)
       return
     }
     switch (item.name) {
@@ -384,11 +405,13 @@ export function mountBirthday(root) {
       pressed.clear()
       clearStick()
     }
+    const note = music.currentNote()
+    if (note) model.playNote(note)
     model.draw(
       time,
       dt,
       lit,
-      motion.matches,
+      !animated,
       side + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
       forward + key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown'),
     )

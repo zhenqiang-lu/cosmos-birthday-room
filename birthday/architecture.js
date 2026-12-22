@@ -233,7 +233,7 @@ function snowfall(k) {
 }
 
 export function windowWall(k) {
-  const { box, oval, line, shape, turned, picture, glow, loader, section } = k
+  const { box, oval, line, shape, turned, picture, fairyLight, loader, section } = k
   // Wrap the city around the room. Compress sky and rooftops towards the poles so
   // the edges stay out of sight even when looking down from the window seat.
   const sky = loader.load('./birthday/paris.webp')
@@ -365,7 +365,7 @@ export function windowWall(k) {
           dark,
         )
         oval([x, y - 0.085, -4.154], [0.037, 0.05, 0.037], '#fff9cd', luminous)
-        glow([x, y - 0.09, -4.107], 0.529)
+        fairyLight([x, y - 0.09, -4.107], 0.529)
       }
       if (i % 6 === 2) {
         const h = 0.218 + 0.115 * sin(i * 2)
@@ -413,7 +413,7 @@ export function windowWall(k) {
         }
         if (j % 2 === 1) {
           oval([x, y - 0.026, z], [0.027, 0.038, 0.027], '#fff1a7', luminous)
-          glow([x, y - 0.04, z + 0.03], 0.44)
+          fairyLight([x, y - 0.04, z + 0.03], 0.44)
         }
       }
       line(arc, 0.009, brass)
