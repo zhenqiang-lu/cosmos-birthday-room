@@ -96,7 +96,7 @@ main > div {
   height: 100%;
   pointer-events: none;
 }
-main > div > *:not(.effects, .hint, .toast) {
+main > div > *:not(.effects, .hint, .toast, .hover-label) {
   pointer-events: auto;
 }
 .effects {
@@ -452,5 +452,181 @@ dialog .close {
   .toast {
     bottom: auto;
     top: calc(max(20px, env(safe-area-inset-top)) + 58px);
+  }
+}
+
+.hover-label {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  padding: 8px 14px;
+  border-radius: 20px;
+  color: #fff4dd;
+  border: 1px solid #ffdf9a73;
+  background: #361c16de;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #2909052e;
+}
+
+.keepsake {
+  --paper: min(82vw, 54dvh, 476px);
+  width: var(--paper);
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  box-shadow: none;
+  color: #fff5df;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  overflow: visible;
+  perspective: 1400px;
+  text-align: center;
+}
+.keepsake::backdrop {
+  background: radial-gradient(ellipse, #51232566, #210f1ad9);
+  backdrop-filter: blur(9px);
+}
+.keepsake .close {
+  z-index: 2;
+  width: 42px;
+  right: -20px;
+  top: -20px;
+  background: #432323;
+  border: 1px solid #fce5caa8;
+  box-shadow: 0 4px 14px #2f140b30;
+}
+.postcard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform: rotateZ(-1.4deg);
+  transition: transform 0.68s cubic-bezier(0.2, 0.68, 0.18, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.postcard.flipped {
+  transform: rotateY(180deg) rotateZ(-1deg);
+}
+.card-front,
+.card-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(115deg, #ffedcc 0%, #fffdf5 44%, #f9e6c8);
+  border: 1px solid #fffcdd;
+  border-radius: 6px;
+  color: #823f38;
+  box-shadow:
+    0 2px 0 #c49e72,
+    0 18px 50px #22090066;
+}
+.card-front {
+  padding: 4.1%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.card-front img {
+  width: 100%;
+  height: auto;
+  flex: none;
+  outline: 1px solid #be8846;
+  outline-offset: 3px;
+}
+.postcard span {
+  font:
+    700 calc(var(--paper) * 0.084)/1 Birthday,
+    cursive;
+}
+.card-front span {
+  margin: auto 0 0;
+  color: #953548;
+}
+.card-front span::before,
+.card-front span::after {
+  content: '✦';
+  color: #c5914b;
+  font-size: 0.54em;
+  margin: 0 0.8em;
+  vertical-align: 0.26em;
+}
+.card-back {
+  transform: rotateY(180deg);
+  text-align: left;
+  padding: 12% 10%;
+  font:
+    500 calc(var(--paper) * 0.05)/1.9 'Songti SC',
+    STSong,
+    serif;
+  color: #67372f;
+}
+.card-back::before {
+  content: '';
+  position: absolute;
+  inset: 2.6% 3.5%;
+  border: 3px double #c9965294;
+}
+.card-back h2 {
+  margin: 5% 0 10%;
+  letter-spacing: 0.14em;
+  font:
+    700 1.5em/1.5 'Songti SC',
+    STSong,
+    serif;
+}
+.card-back p {
+  margin: 0 0 7%;
+}
+.card-back h2,
+.card-back span {
+  color: #a73b4e;
+}
+.card-back span {
+  position: absolute;
+  bottom: 9%;
+  right: 11%;
+  transform: rotate(-7deg);
+}
+.postmark {
+  position: absolute;
+  top: 7%;
+  right: 8%;
+  width: 29%;
+  transform: rotate(9deg);
+  color: #ad5254;
+}
+.keepsake .flip {
+  border-color: #ffdcad91;
+  background-color: #4d251fd9;
+  padding: 0 23px;
+  height: 46px;
+  font-size: 15px;
+  margin-top: 24px;
+}
+@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
+  .keepsake {
+    --paper: min(55vw, 63dvh);
+  }
+  .keepsake .flip {
+    position: absolute;
+    left: calc(100% + 16px);
+    bottom: 0;
+    height: 38px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .keepsake .close {
+    top: 0;
+    right: -62px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postcard {
+    transition: none;
   }
 }

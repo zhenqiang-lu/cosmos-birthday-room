@@ -5,16 +5,17 @@ import { cos, sin, tau } from './geometry.js'
 import { interior, wood, fabric, metal, brocade } from './interior.js'
 import { detailing, walnut, oak, brass, ivory, wine } from './decor.js'
 import { architecture, windowWall } from './architecture.js'
+import { photoFrame, present } from './keepsakes.js'
 import { bedroom } from './bedroom.js'
 
 export function makeRoom(scene) {
   const kit = detailing(scene, interior(scene))
   const updateChandelier = architecture(kit)
-  windowWall(kit)
-  bedroom(kit)
+  const snow = windowWall(kit)
+  const bear = bedroom(kit)
   study(kit)
   const updateFire = lounge(kit)
-  const { box, oval, line, pole, shadow, target, targets, finish } = kit
+  const { box, oval, line, pole, shadow, targets, finish } = kit
   // A wall clock, with hands driven by the local time.
   const clock = [-6.31, 2.09, 0.332]
   for (const [r, x, c] of [
@@ -163,46 +164,16 @@ export function makeRoom(scene) {
       box([0.014 * (i - 1.5), 0.015, -0.117], [0.005, 0.007, 0.063], brass, metal, 0, [-0.12, 0, 0])
     shadow(0, 0.001, 0.03, 0.096, 0.367, 0.46)
   })
-  kit.teacup(0.674, 0.949, -0.519, 0.874)
+  kit.teacup(-0.559, 0.949, -0.491, 0.874)
   shadow(0, 0.961, 0, 1.56, 1.52, 0.92)
-  function gift(x, z, s, c, ribbon) {
-    const y = 0.948
-    shadow(x, y + 0.002, z, s * 2.3, s * 2.2, 0.89)
-    box([x, y + s * 0.42, z], [s, s * 0.84, s], c, brocade, 0.012)
-    box([x, y + s * 0.8, z], [s * 1.064, s * 0.19, s * 1.064], c, 0, 0.009)
-    for (const d of [-1, 1]) {
-      box([x, y + s * 0.45, z], [s * 0.169, s * 0.916, s * 1.074], ribbon, metal, 0.004, [
-        0,
-        d > 0 ? Math.PI / 2 : 0,
-        0,
-      ])
-      const points = []
-      for (let i = 0; i <= 24; i++) {
-        const a = (tau * i) / 24
-        points.push([
-          x + d * s * 0.155 * (1 - cos(a)),
-          y + s * (0.96 + 0.078 * (1 - cos(a)) + 0.105 * sin(a)),
-          z + 0.04 * s * sin(a),
-        ])
-      }
-      line(points, s * 0.031, ribbon, metal)
-      line(
-        [
-          [x, y + s * 0.956, z],
-          [x + d * s * 0.252, y + s * 0.92, z + 0.196 * s],
-          [x + d * s * 0.457, y + s * 0.925, z + 0.361 * s],
-        ],
-        s * 0.021,
-        ribbon,
-        metal,
-      )
-    }
-    oval([x, y + 0.965 * s, z], [0.078 * s, 0.085 * s, 0.118 * s], ribbon, metal)
-    target('gift', [x, y + s * 0.51, z], [s * 1.08, s * 1.19, s * 1.08])
+  photoFrame(kit)
+  const presents = [
+    present(kit, 0.698, -0.265, 0.342, '#ac3751', '#ffbc4d', true),
+    present(kit, 0.798, 0.216, 0.232, '#527d75', '#ffd06b', false),
+  ]
+  function updatePresents(time, dt, still) {
+    for (const animate of presents) animate(time, dt, still)
   }
-  gift(-0.675, -0.115, 0.347, '#ac3751', '#ffbc4d')
-  gift(0.66, -0.21, 0.317, '#efaa72', '#b93042')
-  gift(0.718, 0.159, 0.21, '#527d75', '#ffd06b')
   for (let i = 0; i < 72; i++) {
     const a = 2.4 * i,
       r = 0.54 + 0.423 * (0.5 + 0.5 * sin(i * 31))
@@ -219,5 +190,5 @@ export function makeRoom(scene) {
   }
 
   const uniforms = finish()
-  return { uniforms, targets, updateClock, updateFire, updateChandelier }
+  return { uniforms, targets, updateClock, updateFire, updateChandelier, updatePresents, snow, bear }
 }

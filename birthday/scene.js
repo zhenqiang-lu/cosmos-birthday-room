@@ -132,7 +132,7 @@ export function createScene(canvas) {
   scene.add(cake)
   const floating = [
     [-1.22, 1.97, -0.78, 0.262, -0.15, '#ff8197'],
-    [-0.932, 1.754, -0.59, 0.213, 0.18, '#ffbc55'],
+    [-0.953, 1.947, -0.59, 0.213, 0.18, '#ffbc55'],
     [-1.095, 2.263, -1.1, 0.197, 0.08, '#ffce98'],
     [1.17, 1.982, -0.63, 0.255, 0.15, '#f46b86'],
     [0.932, 1.745, -0.76, 0.197, -0.18, '#cb95f8'],
@@ -187,6 +187,9 @@ export function createScene(canvas) {
     intensity = T.MathUtils.damp(intensity, Number(burningLogs), 6, dt)
     room.uniforms.hearth.value = intensity * (1 + 0.07 * sin(6 * t) + 0.04 * cos(13 * t))
     room.updateFire(t, intensity)
+    room.updatePresents(t, dt, still)
+    room.bear.update(dt, still)
+    room.snow.update(dt, still, canvas.height * camera.projectionMatrix.elements[5] * 0.5)
     dust.time.value = t
     material.uniforms.candlelight.value = burning
     room.uniforms.candles.value = burning * (1 + 0.035 * sin(13 * t))
@@ -213,33 +216,34 @@ export function createScene(canvas) {
     shadows.render(scene)
   }
   const ray = new T.Raycaster()
-  function hit(x, y) {
+  function pick(x, y) {
     ray.setFromCamera({ x: (x / width) * 2 - 1, y: 1 - (y / height) * 2 }, camera)
     const balloons = floating.filter((v) => v.group.visible).map((v) => v.group)
     const hits = ray.intersectObjects([cake, ...balloons, ...room.targets], true)
-    for (const h of hits) {
-      if (h.object.isSprite) continue
-      if (h.object.name.startsWith('key-')) {
-        if (pressedKey) pressedKey.material.visible = false
-        pressedKey = h.object
-        releaseAt = elapsed + 0.22
-        Object.assign(pressedKey.material, {
-          visible: true,
-          transparent: true,
-          opacity: 0.7,
-          depthWrite: false,
-        })
-        pressedKey.material.color.set('#ffb942')
-      }
-      if (h.object.name) return h.object.name
-      const balloon = floating.find((v) => v.group === h.object.parent)
-      if (balloon) {
-        balloon.pop = elapsed
-        return 'pop'
-      }
-      return 'cake'
+    const object = hits.find((h) => !h.object.isSprite)?.object
+    if (!object) return null
+    const balloon = floating.find((v) => v.group === object.parent)
+    const name = object.name || (balloon ? 'pop' : 'cake')
+    return { name, balloon, object, present: object.userData.present }
+  }
+  function hit(x, y) {
+    const item = pick(x, y)
+    if (!item) return null
+    if (item.name.startsWith('key-')) {
+      if (pressedKey) pressedKey.material.visible = false
+      pressedKey = item.object
+      releaseAt = elapsed + 0.22
+      Object.assign(pressedKey.material, {
+        visible: true,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+      })
+      pressedKey.material.color.set('#ffb942')
     }
-    return null
+    if (item.balloon) item.balloon.pop = elapsed
+    if (item.name === 'bear') room.bear.greet()
+    return item
   }
   function dispose() {
     const resources = new Set([room.uniforms.grain.value, room.uniforms.occlusion.value])
@@ -257,7 +261,9 @@ export function createScene(canvas) {
     resize,
     draw,
     target,
+    pick,
     hit,
+    snow: room.snow,
     dispose,
     fireplace() {
       burningLogs = !burningLogs

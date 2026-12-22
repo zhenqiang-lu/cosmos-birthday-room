@@ -1,6 +1,7 @@
 // Coordinates are in metres. The origin is the centre of the birthday table.
 export const walls = { left: -6.4, right: 6.4, back: -5, front: 6.6, height: 4.45 }
 export const start = { yaw: 0, pitch: -0.096, zoom: 1, x: 0, z: 3.12 }
+export const portrait = './birthday/portrait.jpg'
 // Centre and footprint of each solid piece, including the projecting trims.
 export const fixtures = {
   leftCurtain: [-2.25, -4.675, 0.54, 0.644],
@@ -34,8 +35,33 @@ export const furniture = Object.values(fixtures).map(([x, z, w, d]) => [x, z, w 
 // All destinations are standing positions; walking resumes from the chosen view.
 export const stops = [
   { name: '房间全景', icon: 'view', x: -2.45, z: 4.78, yaw: -0.429, pitch: -0.047 },
-  { name: '床边', icon: 'bed', x: -3.2, z: 1.18, yaw: 0.25, pitch: -0.102, hint: '点击床头灯，切换房间灯光' },
-  { name: '窗边', icon: 'window', x: 0.22, z: -3.25, yaw: -0.196, pitch: -0.082 },
+  {
+    name: '生日相框',
+    icon: 'photo',
+    x: -0.537,
+    z: 1.33,
+    yaw: 0.16,
+    pitch: -0.247,
+    hint: '点照片放大，翻面读生日寄语',
+  },
+  {
+    name: '床边',
+    icon: 'bed',
+    x: -3.2,
+    z: 1.18,
+    yaw: 0.25,
+    pitch: -0.102,
+    hint: '摸摸小熊，或点床头灯切换灯光',
+  },
+  {
+    name: '窗边',
+    icon: 'window',
+    x: 0.22,
+    z: -3.25,
+    yaw: -0.196,
+    pitch: -0.082,
+    hint: '点窗外的夜空，切换雪景',
+  },
   {
     name: '书桌',
     icon: 'book',

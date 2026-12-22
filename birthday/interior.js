@@ -12,12 +12,12 @@ varying vec2 tex;
 varying vec3 color, world, facing;
 varying float surface;
 void main() {
-  world = position;
-  facing = normal;
+  world = (modelMatrix * vec4(position,1.)).xyz;
+  facing = mat3(modelMatrix) * normal;
   color = pigment;
   surface = finish;
   tex = pattern;
-  gl_Position = projectionMatrix * viewMatrix * vec4(position,1.);
+  gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
 }`
 
 // Keep local texture coordinates through modelling transforms, so the grain
@@ -170,11 +170,23 @@ export function interior(scene) {
   const objects = []
   const matrix = new T.Matrix4()
   // Bake local placement into each section and keep its own culling bounds.
-  function section(pos, angle, build) {
+  function section(pos, angle, build, tilt = 0) {
     const parent = matrix.clone()
     matrix.multiply(new T.Matrix4().makeRotationY(angle).setPosition(...pos))
+    if (tilt) matrix.multiply(new T.Matrix4().makeRotationX(tilt))
     build()
     matrix.copy(parent)
+  }
+  // Movable pieces share the room's materials but rotate about their own joints.
+  function joint(pivot, build) {
+    const first = objects.length
+    build()
+    const geometry = mergeGeometries(objects.splice(first))
+    const mesh = new T.Mesh(geometry, material)
+    mesh.position.set(...pivot).applyMatrix4(matrix)
+    geometry.translate(-mesh.position.x, -mesh.position.y, -mesh.position.z)
+    scene.add(mesh)
+    return mesh
   }
   function flush() {
     if (!objects.length) return
@@ -271,5 +283,5 @@ export function interior(scene) {
     objects.length = contact.length = 0
     return material.uniforms
   }
-  return { box, shape, pole, oval, line, shadow, finish, flush, section, matrix }
+  return { box, shape, pole, oval, line, shadow, finish, flush, section, joint, matrix }
 }

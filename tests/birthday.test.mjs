@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, TextureLoader } from 'three'
+import { Scene, Texture, TextureLoader, PerspectiveCamera, Raycaster } from 'three'
 import { fixtures, start, stops, walls } from '../birthday/layout.js'
 import { makeRoom } from '../birthday/room.js'
 import { walkable, walk } from '../birthday/walk.js'
@@ -44,7 +44,7 @@ test('蛋糕几何体的坐标和法线均有效', () => {
   }
 })
 
-test('卧室可完整建模，钢琴的 88 个音及各处互动都可定位', (t) => {
+test('卧室可完整建模，钢琴的 88 个音及各处互动都可定位', async (t) => {
   // Only image and font drawing need a browser. Build the real meshes and interaction volumes.
   t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
   const gradient = () => ({ addColorStop() {} })
@@ -72,13 +72,52 @@ test('卧室可完整建模，钢琴的 88 个音及各处互动都可定位', (
   room.updateFire(1, 1)
   room.updateChandelier(1)
   const names = new Set(room.targets.map((target) => target.name))
-  for (const name of ['gift', 'lamp', 'bed', 'book', 'music', 'hearth']) assert.ok(names.has(name), name)
+  for (const name of ['gift', 'lamp', 'bed', 'book', 'music', 'hearth', 'photo', 'bear', 'window'])
+    assert.ok(names.has(name), name)
   for (let pitch = 21; pitch <= 108; pitch++) assert.ok(names.has('key-' + pitch))
   for (const target of room.targets) {
     const { x, y, z } = target.position
     assert.ok(x > walls.left && x < walls.right && z > walls.back && z < walls.front, target.name)
     assert.ok(y > 0 && y < walls.height, target.name)
   }
+  await t.test('相框、床边小熊和窗外在各自导览视角中心可点', () => {
+    const camera = new PerspectiveCamera()
+    const ray = new Raycaster()
+    scene.updateMatrixWorld(true)
+    for (const [label, object] of [
+      ['生日相框', 'photo'],
+      ['床边', 'bear'],
+      ['窗边', 'window'],
+    ]) {
+      const stop = stops.find((point) => point.name === label)
+      camera.position.set(stop.x, 1.63, stop.z)
+      camera.rotation.set(stop.pitch, stop.yaw, 0, 'YXZ')
+      camera.updateMatrixWorld()
+      ray.setFromCamera({ x: 0, y: 0 }, camera)
+      const hit = ray.intersectObjects(room.targets)[0]
+      assert.equal(hit?.object.name, object)
+    }
+  })
+  await t.test('两只礼盒可以分别开合，雪景独立切换', () => {
+    const gifts = room.targets.filter((item) => item.name === 'gift')
+    assert.equal(gifts.length, 2)
+    const [first, second] = gifts.map((item) => item.userData.present)
+    const heart = first.toggle()
+    room.updatePresents(0.5, 0.5, false)
+    assert.equal(first.open, true)
+    assert.equal(second.open, false)
+    assert.notEqual(second.toggle(), heart)
+    room.updatePresents(0, 0, true)
+    assert.equal(first.toggle(), null)
+    assert.equal(second.open, true)
+    assert.equal(room.snow.toggle(), true)
+    room.snow.update(1 / 60, true, 900)
+    assert.equal(room.snow.toggle(), false)
+    assert.equal(second.open, true)
+    room.bear.greet()
+    room.bear.update(0.2, false)
+    room.bear.update(2, false)
+  })
 })
 
 // Flood the walkable floor in 10 cm steps; a shortcut must also be reachable on foot.

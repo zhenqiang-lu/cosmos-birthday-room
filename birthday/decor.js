@@ -25,6 +25,7 @@ export function detailing(scene, kit) {
     const area = place(new T.Mesh(new T.BoxGeometry(...size), new T.MeshBasicMaterial({ visible: false })), p)
     area.name = name
     targets.push(area)
+    return area
   }
   const halo = document.createElement('canvas')
   halo.width = halo.height = 128

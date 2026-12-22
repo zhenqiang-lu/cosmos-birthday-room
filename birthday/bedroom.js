@@ -30,6 +30,7 @@ export function cushion(k, pos, w, h, d, c, roll, angle = 0, pattern = fabric) {
 
 function teddy(k, x, y, z, s) {
   const { oval, line, shape } = k
+  const arms = []
   const fur = '#c77d4c'
   const puff = (p, r, c = fur, rot) =>
     oval(
@@ -51,7 +52,12 @@ function teddy(k, x, y, z, s) {
     puff([d * 0.116, 0.787, 0.296], [0.007, 0.007, 0.007], ivory)
     puff([d * 0.222, 0.107, 0.196], [0.141, 0.15, 0.174])
     puff([d * 0.222, 0.101, 0.34], [0.09, 0.098, 0.039], '#f6caaa')
-    puff([d * 0.275, 0.326, 0.11], [0.11, 0.196, 0.119], fur, [0.21, 0, d * 0.39])
+    arms.push(
+      k.joint([x + d * 0.222 * s, y + 0.443 * s, z + 0.119 * s], () => {
+        puff([d * 0.275, 0.326, 0.11], [0.11, 0.196, 0.119], fur, [0.21, 0, d * 0.39])
+        puff([d * 0.325, 0.244, 0.188], [0.06, 0.064, 0.024], '#ffd0af', [0, 0, d * 0.39])
+      }),
+    )
     puff([d * 0.085, 0.457, 0.229], [0.092, 0.064, 0.039], wine, [0, 0, 0.24 * d])
   }
   line(
@@ -67,6 +73,22 @@ function teddy(k, x, y, z, s) {
     0.119 * s,
     0.09 * s,
   ])
+  k.target('bear', [x, y + s * 0.54, z + s * 0.11], [0.89 * s, 1.12 * s, 0.65 * s])
+  let elapsed = 2
+  return {
+    greet() {
+      elapsed = 0
+    },
+    update(dt, still) {
+      if (elapsed >= 2) return
+      elapsed = Math.min(2, elapsed + dt)
+      const wave = still ? 0 : Math.min(1, elapsed * 4, (2 - elapsed) * 4)
+      arms.forEach((arm, i) => {
+        arm.rotation.z = (i ? 1 : -1) * wave * (1.42 + 0.38 * sin(elapsed * 13 + i))
+        arm.rotation.x = -0.45 * wave
+      })
+    },
+  }
 }
 
 function linen(k) {
@@ -127,6 +149,7 @@ function linen(k) {
 export function bedroom(k) {
   const { box, oval, turned, shape, line, ring, shadow, section, art, plant, lamp, target, flush } = k
   const [x, z] = fixtures.bed
+  let bear
   section([x, 0, z], 0, () => {
     shadow(0, 0.006, 0, 4, 5.6, 0.99)
     box([0, 0.35, 0], [2.41, 0.327, 2.89], walnut, wood, 0.067)
@@ -209,8 +232,8 @@ export function bedroom(k) {
         brocade,
       )
     }
-    teddy(k, 0, 0.812, -0.525, 0.618)
-    target('bed', [0, 0.87, 0], [2.41, 0.86, 3.02])
+    bear = teddy(k, 0, 0.812, -0.525, 0.618)
+    target('bed', [0, 0.645, 0], [2.41, 0.51, 3.02])
     art([0, 2.58, -1.848], 1.45, 1.058, 1)
     for (const d of [-1, 1]) art([d * 1.052, 2.57, -1.84], 0.483, 0.74, d === -1 ? 2 : 0)
   })
@@ -269,4 +292,5 @@ export function bedroom(k) {
   })
   plant(-2.65, 0, -3.13, 1.19)
   flush()
+  return bear
 }

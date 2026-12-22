@@ -7,6 +7,7 @@ export function createEffects(canvas) {
     time = 0,
     events = [],
     sparks = [],
+    hearts = [],
     wish = null
   function resize() {
     const d = Math.min(devicePixelRatio, 2)
@@ -40,12 +41,21 @@ export function createEffects(canvas) {
       y: (0.13 + random() * 0.28) * h,
     }))
   }
+  function hug(x, y) {
+    hearts = Array.from({ length: 9 }, (_, i) => ({
+      x,
+      y,
+      at: time + i * 0.105,
+      side: i % 2 ? -1 : 1,
+      size: 0.68 + random() * 0.5,
+    }))
+  }
   let dirty = false
   function draw(now, dt, still) {
     time = now
-    if (!dirty && !sparks.length && !events.length && !wish) return
+    if (!dirty && !sparks.length && !events.length && !hearts.length && !wish) return
     ctx.clearRect(0, 0, w, h)
-    dirty = !!(sparks.length || events.length || wish)
+    dirty = !!(sparks.length || events.length || hearts.length || wish)
     ctx.globalCompositeOperation = 'lighter'
     while (events[0]?.at <= time) {
       const { x, y } = events.shift()
@@ -71,6 +81,28 @@ export function createEffects(canvas) {
     sparks = sparks.filter((p) => p.life > 0)
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
+    if (hearts.length) {
+      const reach = Math.min(w, h, 740)
+      ctx.save()
+      ctx.textAlign = 'center'
+      ctx.shadowBlur = 8
+      ctx.shadowColor = '#ff7297'
+      for (const heart of hearts) {
+        const age = time - heart.at
+        if (age < 0) continue
+        const progress = still ? 0.42 : age
+        const x =
+          heart.x +
+          heart.side * reach * (0.043 + progress * 0.071 * heart.size + 0.025 * Math.sin(6 * progress))
+        const y = heart.y - reach * progress * 0.207 * heart.size
+        ctx.font = 'bold ' + reach * heart.size * 0.043 + 'px serif'
+        ctx.fillStyle = heart.side > 0 ? '#ff7d9e' : '#ffe3dc'
+        ctx.globalAlpha = Math.max(0, Math.min(1, age * 5, (1.48 - age) * 2))
+        ctx.fillText('♥', x, y)
+      }
+      ctx.restore()
+      hearts = hearts.filter((heart) => time - heart.at < 1.48)
+    }
     if (wish) {
       const elapsed = time - wish.at
       const y = h * (0.55 - (still ? 0 : 0.042 * elapsed * elapsed))
@@ -96,6 +128,7 @@ export function createEffects(canvas) {
   return {
     resize,
     burst,
+    hearts: hug,
     celebrate,
     draw,
     wish(text) {

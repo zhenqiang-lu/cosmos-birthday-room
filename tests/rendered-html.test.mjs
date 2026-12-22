@@ -23,7 +23,7 @@ test("GitHub Pages 在子目录下独立运行，静态资源与构建版一致"
   assert.doesNotMatch(html, /(?:href|src)=["']\//);
   await access("github-pages/styles.css");
   assert.match(html, /<title>生日快乐<\/title>/);
-  for (const path of ["scene.js", "cake.svg", "paris.webp", "gallery.webp", "rug.webp", "title.svg", "script.woff2"]) {
+  for (const path of ["scene.js", "cake.svg", "paris.webp", "gallery.webp", "rug.webp", "portrait.jpg", "title.svg", "script.woff2"]) {
     assert.deepEqual(await readFile("github-pages/birthday/"+path), await readFile("dist/client/birthday/"+path));
   }
 });

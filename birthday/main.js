@@ -1,4 +1,4 @@
-import { stops } from './layout.js'
+import { stops, portrait } from './layout.js'
 import { createScene } from './scene.js'
 import { createEffects } from './particles.js'
 import { musicBox } from './music.js'
@@ -6,6 +6,8 @@ import { musicBox } from './music.js'
 const paths = {
   compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 8l-2.35 5.65L8 16l2.35-5.65Z',
   arrow: 'M6 9l6 6 6-6',
+  photo: 'M4 3h16v18H4ZM4 17l5-6 4 4 3-3 4 5M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+  flip: 'M5 7V3L1 7l4 4V7h10a6 6 0 1 1 0 12H9M5 15v4',
   view: 'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z',
   bed: 'M2 19v-8h20v8M2 16h20M4 11V6q0-2 2-2h12q2 0 2 2v5M7 11V8h4v3m2 0V8h4v3',
   window: 'M4 20V10a8 8 0 1 1 16 0v10M2 20h20M12 2v18M4 11h16',
@@ -46,9 +48,10 @@ const controls = `
     <button class="primary blow">${icon('wind')}吹蜡烛</button>
     <button class="wish">${icon('wish')}许个愿</button>
   </div>
-  <p class="hint">${icon('drag')}拖动环顾 <b>·</b> <span class="mouse">WASD 移动</span><span class="touch">摇杆移动</span></p>
+  <p class="hint">${icon('drag')}拖动环顾 <b>·</b> <span class="mouse">WASD 移动</span><span class="touch">摇杆移动</span><b>·</b> 点击物品互动</p>
   <div class="stick" role="group" aria-label="移动摇杆"><i></i></div>
   <p class="toast" role="status"></p>
+  <span class="hover-label" aria-hidden="true" hidden></span>
   <dialog aria-labelledby="wishTitle">
     <form>
       <button type="button" class="close" aria-label="关闭">${icon('close')}</button>
@@ -56,6 +59,29 @@ const controls = `
       <input placeholder="新的一岁，我希望…" aria-label="生日愿望" maxlength="60" required autofocus autocomplete="off">
       <button class="primary" type="submit">${icon('wish')}送入星空</button>
     </form>
+  </dialog>
+  <dialog class="keepsake" aria-label="生日照片和寄语">
+    <button type="button" class="close" aria-label="收起贺卡">${icon('close')}</button>
+    <div class="postcard">
+      <div class="card-front">
+        <img src="${portrait}" width="1080" height="1441" alt="阳光映在墨镜上的生日照片" draggable="false">
+        <span lang="en">Happy Birthday</span>
+      </div>
+      <div class="card-back" aria-hidden="true">
+        <div class="postmark" aria-hidden="true">
+          <svg viewBox="0 0 110 70" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="74" cy="35" r="32"/><circle cx="74" cy="35" r="28" stroke-dasharray="2 3"/>
+            <path d="M58 49h32M60 48V34q0-5 5-5h18q5 0 5 5v14M60 35q4 8 9 0 5 8 10 0 5 8 9 0M74 29v-7m0 0q-5-2 0-8 5 6 0 8M0 40q12-6 24 0t24 0M0 47q12-6 24 0t24 0M0 54q12-6 24 0t24 0"/>
+          </svg>
+        </div>
+        <h2>写给你</h2>
+        <p>那天的阳光真好，<br>有一点，留在了你的墨镜上。</p>
+        <p>愿新的一岁里，<br>你也有很多这样明亮的日子。<br>想去的地方，慢慢去。<br>喜欢的事情，尽兴做。</p>
+        <p>生日快乐！</p>
+        <span lang="en">With love</span>
+      </div>
+    </div>
+    <button type="button" class="flip">${icon('flip')}<span>翻面读寄语</span></button>
   </dialog>`
 
 export function mountBirthday(root) {
@@ -101,8 +127,10 @@ export function mountBirthday(root) {
   }
   click('blow', toggle)
   const guide = find('.guide')
+  const hover = find('.hover-label')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   function visit({ x, z, yaw, pitch, hint }) {
+    clearHover()
     guide.open = false
     Object.assign(view, { x, z, yaw, pitch, zoom: 1 })
     if (!motion.matches)
@@ -110,7 +138,12 @@ export function mountBirthday(root) {
     if (hint) message(hint)
     else toast.classList.remove('show')
   }
-  guide.querySelectorAll('button').forEach((button, i) => on(button, 'click', () => visit(stops[i])))
+  guide.querySelectorAll('button').forEach((button, i) =>
+    on(button, 'click', () => {
+      visit(stops[i])
+      canvas.focus({ preventScroll: true })
+    }),
+  )
   on(document, 'pointerdown', (e) => {
     if (!guide.contains(e.target)) guide.open = false
   })
@@ -126,9 +159,28 @@ export function mountBirthday(root) {
     el.title = active ? '暂停生日歌' : '播放生日歌'
     el.setAttribute('aria-label', el.title)
   })
-  const dialog = find('dialog')
+  const dialog = find('dialog[aria-labelledby="wishTitle"]')
+  const keepsake = find('.keepsake')
+  const postcard = find('.postcard')
+  const reading = () => dialog.open || keepsake.open
+  function turnCard(back) {
+    postcard.classList.toggle('flipped', back)
+    find('.card-front').setAttribute('aria-hidden', String(back))
+    find('.card-back').setAttribute('aria-hidden', String(!back))
+    find('.flip span').textContent = back ? '翻回看照片' : '翻面读寄语'
+  }
+  const flip = () => turnCard(!postcard.classList.contains('flipped'))
+  click('flip', flip)
+  click('postcard', flip)
+  click('keepsake .close', () => keepsake.close())
+  on(keepsake, 'click', (e) => {
+    if (e.target === keepsake) keepsake.close()
+  })
+  on(keepsake, 'keydown', (e) => {
+    if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') turnCard(e.code === 'ArrowRight')
+  })
   click('wish', () => dialog.showModal())
-  click('close', () => dialog.close())
+  on(dialog.querySelector('.close'), 'click', () => dialog.close())
   on(find('form'), 'submit', (e) => {
     e.preventDefault()
     const input = find('input')
@@ -176,12 +228,49 @@ export function mountBirthday(root) {
   on(stick, 'pointermove', moveStick)
   on(stick, 'lostpointercapture', clearStick)
   const clamp = (n, a, b) => Math.max(a, Math.min(n, b))
+  const labels = {
+    photo: '看照片和寄语',
+    bear: '摸摸小熊',
+    book: '写下愿望',
+    music: '播放或暂停生日歌',
+    lamp: '切换灯光',
+    hearth: '切换炉火',
+    bed: '收下晚安祝福',
+    pop: '戳破气球',
+  }
+  let pointer
+  function clearHover() {
+    pointer = null
+    hover.hidden = true
+    canvas.style.cursor = ''
+  }
+  function showHover(x, y) {
+    const item = model.pick(x, y)
+    if (!item) return clearHover()
+    let label = labels[item.name]
+    if (item.name.startsWith('key-')) label = '弹奏琴键'
+    if (item.name === 'window') label = model.snow.active ? '停雪' : '让窗外下雪'
+    if (item.name === 'cake') label = lit ? '吹蜡烛' : '点蜡烛'
+    if (item.present) label = item.present.open ? '合上礼盒' : '拆开礼盒'
+    if (!label) return clearHover()
+    canvas.style.cursor = 'pointer'
+    hover.hidden = false
+    if (hover.textContent !== label) hover.textContent = label
+    hover.style.left = clamp(x, 76, canvas.clientWidth - 76) + 'px'
+    hover.style.top = (y < 56 ? y + 62 : y - 14) + 'px'
+  }
+  on(canvas, 'pointerleave', clearHover)
   on(canvas, 'pointerdown', (e) => {
     if (e.button !== 0 || look) return
+    clearHover()
     canvas.setPointerCapture(e.pointerId)
     look = tap = e
   })
   on(canvas, 'pointermove', (e) => {
+    if (!look && e.pointerType === 'mouse') {
+      pointer = e
+      return
+    }
     if (e.pointerId !== look?.pointerId) return
     if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 5) tap = null
     const sensitivity = 2.7 / Math.min(canvas.clientWidth, canvas.clientHeight) / view.zoom
@@ -190,19 +279,34 @@ export function mountBirthday(root) {
     look = e
   })
   on(canvas, 'lostpointercapture', () => (look = null))
-  const blessings = ['愿你常有惊喜，也常被惦记', '新的一岁，去看喜欢的风景', '愿你的每一天，都有小小的快乐']
-  let present = 0
-  on(canvas, 'pointerup', (e) => {
-    if (!tap || e.pointerId !== look?.pointerId) return
+  // A touch generates a click after pointerup. Open the card on that click so
+  // the same tap cannot also turn over the newly visible photograph.
+  on(canvas, 'pointercancel', () => (tap = null))
+  on(canvas, 'click', (e) => {
+    if (!tap) return
     tap = null
-    const x = e.clientX,
-      y = e.clientY
+    interact(e.clientX, e.clientY)
+  })
+  function interact(x, y) {
     const item = model.hit(x, y)
-    if (item?.startsWith('key-')) {
-      music.playKey(Number(item.slice(4)))
+    if (!item) return
+    if (item.name.startsWith('key-')) {
+      music.playKey(Number(item.name.slice(4)))
       return
     }
-    switch (item) {
+    switch (item.name) {
+      case 'photo':
+        turnCard(false)
+        keepsake.showModal()
+        find('.flip').focus({ preventScroll: true })
+        break
+      case 'window':
+        message(model.snow.toggle() ? '下雪了，再点窗外可以停雪' : '雪停了')
+        break
+      case 'bear':
+        fx.hearts(x, y)
+        message('小熊送你一个大大的拥抱')
+        break
       case 'music':
         find('.music').click()
         break
@@ -221,21 +325,28 @@ export function mountBirthday(root) {
       case 'pop':
         fx.burst(x, y, true)
         break
-      case 'gift':
-        fx.burst(x, y, true)
-        message(blessings[present++ % blessings.length])
+      case 'gift': {
+        const blessing = item.present.toggle()
+        if (blessing) fx.burst(x, y, true)
+        message(blessing ?? '礼盒已合上')
         break
+      }
       case 'bed':
         message('愿你今晚有个甜甜的梦')
         break
     }
-  })
+  }
   on(canvas, 'wheel', (e) => {
     e.preventDefault()
+    clearHover()
     view.zoom = clamp(view.zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.038 : 0.0015)), 0.82, 2.1)
   })
   on(window, 'keydown', (e) => {
-    if (dialog.open || e.metaKey || e.ctrlKey || e.altKey) return
+    if (reading() || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.code === 'Enter' && e.target === canvas && !e.repeat) {
+      e.preventDefault()
+      interact(canvas.clientWidth / 2, canvas.clientHeight / 2)
+    }
     if (e.code === 'Escape' && guide.open) {
       guide.open = false
       guide.querySelector('summary').focus()
@@ -245,15 +356,17 @@ export function mountBirthday(root) {
       ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)
     ) {
       e.preventDefault()
+      clearHover()
       pressed.add(e.code)
     }
   })
   const key = (a, b) => Number(pressed.has(a) || pressed.has(b))
   on(window, 'keyup', (e) => pressed.delete(e.code))
   on(window, 'blur', () => {
+    clearHover()
     pressed.clear()
     clearStick()
-    look = null
+    look = tap = null
   })
   const resize = () => {
     model.resize()
@@ -267,7 +380,7 @@ export function mountBirthday(root) {
     const dt = Math.min(0.08, (now - previous) / 1000)
     previous = now
     time += dt
-    if (dialog.open && (stickId || pressed.size)) {
+    if (reading() && (stickId != null || pressed.size)) {
       pressed.clear()
       clearStick()
     }
@@ -279,6 +392,10 @@ export function mountBirthday(root) {
       side + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
       forward + key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown'),
     )
+    if (pointer) {
+      showHover(pointer.clientX, pointer.clientY)
+      pointer = null
+    }
     fx.draw(time, dt, motion.matches)
     frame = requestAnimationFrame(draw)
   }

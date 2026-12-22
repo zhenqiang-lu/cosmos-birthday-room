@@ -177,6 +177,61 @@ export function architecture(k) {
   }
 }
 
+// Keep every flake beyond the glass so frames, curtains and furniture occlude the snow.
+function snowfall(k) {
+  const geometry = new T.BufferGeometry()
+  const flakes = []
+  for (let i = 0; i < 2600; i++)
+    flakes.push(16 * Math.random() - 8, 14 * Math.random() - 6, -5.22 - 7.8 * Math.random())
+  geometry.setAttribute('position', new T.Float32BufferAttribute(flakes, 3))
+  const uniforms = { time: { value: 0 }, pixels: { value: 1 }, amount: { value: 0 } }
+  const material = new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      uniform float time, pixels;
+      varying float intensity;
+      void main() {
+        vec3 p = position;
+        float seed = fract(p.z * 27.3);
+        p.y = mod(p.y + 6. - time * (.35 + seed * .51), 14.) - 6.;
+        p.x += .37 * sin(time * .84 + position.y) + .15 * sin(time * 1.5 + p.z);
+        vec4 v = modelViewMatrix * vec4(p,1.);
+        gl_Position = projectionMatrix * v;
+        gl_PointSize = clamp(pixels * (.009 + .025 * seed) / max(1., -v.z), 1.3, pixels * .023);
+        intensity = (.43 + .44 * seed) * (.86 + .14 * cos(3. * time + p.z * 18.));
+      }`,
+    fragmentShader: `
+      uniform float amount;
+      varying float intensity;
+      void main() {
+        float r = length(gl_PointCoord - .5);
+        gl_FragColor = vec4(.84,.92,1.,amount * intensity * (1.-smoothstep(.12,.5,r)));
+      }`,
+  })
+  const snow = k.place(new T.Points(geometry, material), [0, 0, 0])
+  snow.visible = false
+  k.target('window', [0, 2.24, -4.95], [4.22, 3.38, 0.03])
+  let active = false
+  return {
+    toggle() {
+      active = !active
+      return active
+    },
+    get active() {
+      return active
+    },
+    update(dt, still, pixels) {
+      const { amount, time } = uniforms
+      amount.value = still ? Number(active) : T.MathUtils.damp(amount.value, Number(active), 3, dt)
+      snow.visible = amount.value > 0.003
+      if (snow.visible && !still) time.value += dt
+      uniforms.pixels.value = pixels
+    },
+  }
+}
+
 export function windowWall(k) {
   const { box, oval, line, shape, turned, picture, glow, loader, section } = k
   // Wrap the city around the room. Compress sky and rooftops towards the poles so
@@ -364,4 +419,5 @@ export function windowWall(k) {
       line(arc, 0.009, brass)
     })
   k.flush()
+  return snowfall(k)
 }
