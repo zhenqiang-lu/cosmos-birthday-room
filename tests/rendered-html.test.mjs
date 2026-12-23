@@ -22,8 +22,10 @@ test("GitHub Pages 在子目录下独立运行，静态资源与构建版一致"
   assert.ok(html.includes('src="./residence/tour.js"'));
   assert.doesNotMatch(html, /(?:href|src)=["']\//);
   await access("github-pages/styles.css");
+  assert.doesNotMatch(html, /白模|8K/);
+  assert.deepEqual(await readFile("github-pages/residence/portrait.jpg"),await readFile("birthday/assets/portrait.jpg"));
   assert.match(html, /<title>湖畔平层 · 240㎡室内漫游<\/title>/);
-  for (const path of ["tour.js", "icon.svg", "lake.webp", "stone.webp", "oak.webp", "lighting.bin"]) {
+  for (const path of ["tour.js", "icon.svg", "lake.webp", "stone.webp", "oak.webp", "portrait.jpg", "lighting.bin"]) {
     assert.deepEqual(await readFile("github-pages/residence/"+path), await readFile("dist/client/residence/"+path));
   }
 });

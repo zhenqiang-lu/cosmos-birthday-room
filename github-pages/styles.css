@@ -120,8 +120,6 @@ header {
   right: var(--right);
 }
 .identity,
-.tools,
-.modes,
 nav,
 .guide,
 .guide span,
@@ -162,37 +160,8 @@ i {
   opacity: 0.67;
   margin: 0 10px;
 }
-.tools {
-  gap: 11px;
-  font-size: 14px;
-  font-weight: 500;
-}
-.tools .glass {
-  height: 46px;
-}
-.modes {
-  padding: 4px;
-  gap: 2px;
-}
-.modes button {
-  height: 100%;
-  padding: 0 17px;
-  gap: 7px;
-}
-.modes svg {
-  width: 18px;
-  height: 18px;
-}
-.modes [aria-pressed='true'] {
-  background: #fffcf5;
-  color: #34312c;
-  box-shadow: 0 2px 6px #150e1017;
-}
-.capture {
-  padding: 0 17px;
-  font: 500 15px system-ui;
-}
 .screen {
+  height: 46px;
   width: 46px;
 }
 .stick {
@@ -331,6 +300,24 @@ h2 {
   height: 38px;
   background: #eae6dd;
 }
+dialog.portrait {
+  padding: 10px;
+  width: fit-content;
+  border-radius: 5px;
+  cursor: zoom-out;
+}
+.portrait img {
+  display: block;
+  max-height: 84dvh;
+  max-width: 86vw;
+}
+.portrait .close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: #25221fc9;
+  color: white;
+}
 .plan {
   position: relative;
   margin: 26px 0 18px;
@@ -387,8 +374,7 @@ progress {
 }
 @media (hover: hover) {
   button.glass:hover,
-  nav button:hover,
-  .modes button[aria-pressed='false']:hover {
+  nav button:hover {
     background-color: #292621aa;
   }
   .close:hover,
@@ -416,13 +402,6 @@ progress {
   }
   .tour {
     gap: 10px;
-  }
-  .tools {
-    gap: 7px;
-  }
-  .modes button,
-  .capture {
-    padding: 0 12px;
   }
   nav button {
     height: 38px;
@@ -454,26 +433,6 @@ progress {
   .identity i,
   .guide i {
     margin: 0 6px;
-  }
-  .tools .glass {
-    height: 39px;
-    font-size: 12px;
-  }
-  .tools button {
-    padding: 0 10px;
-    gap: 5px;
-  }
-  .modes {
-    padding: 3px;
-    gap: 0;
-  }
-  .modes svg {
-    width: 15px;
-    height: 15px;
-  }
-  .capture svg {
-    width: 17px;
-    height: 17px;
   }
   .screen {
     display: none;
@@ -533,9 +492,6 @@ progress {
   main {
     --pad: 12px;
   }
-  .tools button {
-    padding: 0 8px;
-  }
   .stick {
     width: 68px;
   }
@@ -545,9 +501,6 @@ progress {
   }
   .tour {
     left: 53%;
-  }
-  .modes svg {
-    display: none;
   }
   .labels button {
     font-size: 10px;

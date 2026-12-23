@@ -1,5 +1,25 @@
+import { book, bedsideClock, slippers, planter } from './everyday.js'
 import { PI, sin, cos, surface } from './geometry.js'
-import { lamp, cabinetry, art } from './details.js'
+import { lamp, cabinetry } from './details.js'
+
+// The print uses the full photograph, with its own UVs inside a recessed mat.
+function portrait(k) {
+  const h = 1.084,
+    w = (h * 1080) / 1441
+  const frameW = w + 0.164,
+    frameH = h + 0.168
+  k.local([0, 2.337, 0.056], 0, () => {
+    k.box([0, 0, 0.019], [frameW, frameH, 0.038], 'walnut', 0.004)
+    k.box([0, 0, 0.04], [frameW - 0.038, frameH - 0.038, 0.009], 'canvas')
+    for (const d of [-1, 1]) {
+      k.box([0, (d * (frameH - 0.019)) / 2, 0.047], [frameW, 0.019, 0.036], 'walnut', 0.002)
+      k.box([(d * (frameW - 0.019)) / 2, 0, 0.047], [0.019, frameH - 0.038, 0.036], 'walnut', 0.002)
+    }
+    k.box([0, 0, 0.045], [w + 0.008, h + 0.008, 0.002], 'brass')
+    const print = surface(12, 16, (u, v) => [(u - 0.5) * w, (v - 0.5) * h, 0.048])
+    k.add(print, 'portrait', [0, 0, 0], null, false)
+  })
+}
 
 // Bedding is continuous across the rounded mattress corners.
 function bed(k, x, z, angle, master, key) {
@@ -17,7 +37,13 @@ function bed(k, x, z, angle, master, key) {
       box([u, 0.354, 0.423], [0.542, 0.317, 0.454], 'oak', 0.028)
       box([u, 0.365, 0.657], [0.518, 0.214, 0.019], 'walnut', 0.004)
       box([u, 0.436, 0.68], [0.18, 0.011, 0.027], 'brass', 0.003)
-      if (master || s < 0) lamp(k, u, 0.516, 0.414, 0.84)
+      if (master) {
+        lamp(k, u + 0.065 * s, 0.513, 0.37, 0.84)
+        if (s < 0) {
+          book(k, [u + 0.127, 0.513, 0.517], 0.06, 'olive', 0.186, 0.203)
+          bedsideClock(k, [u + 0.134, 0.546, 0.53])
+        } else planter(k, [u - 0.153, 0.513, 0.526])
+      } else if (s < 0) lamp(k, u, 0.516, 0.414, 0.84)
     }
     const drape = (u, t, dy) => {
       const a = w / 2 - 0.085,
@@ -55,7 +81,7 @@ function bed(k, x, z, angle, master, key) {
     box([offset, 0.81, 0.078], [wallWidth, 1.604, 0.04], 'taupe')
     box([offset, 1.62, 0.092], [wallWidth, 0.018, 0.035], 'light')
     for (let i = -2; i <= 2; i++) emit([offset + i * 0.829, 1.67, 0.12], [0.915, 0.546, 0.268], 0.547)
-    if (master) art(k, [0, 2.344, 0.089], 1.012, 1.101)
+    if (master) portrait(k)
     else if (key === 'chair') {
       for (const d of [-1, 1]) {
         box([d * 0.334, 2.32, 0.081], [0.564, 0.881, 0.044], 'walnut', 0.004)
@@ -80,6 +106,7 @@ function bed(k, x, z, angle, master, key) {
 export function bedrooms(k) {
   const { box, local, emit, flush } = k
   bed(k, 0.165, 2.2, PI / 2, true, 'olive')
+  slippers(k)
   k.oval([3.702, 0.361, 0.657], [0.379, 0.355, 0.381], 'chair')
   cabinetry(k, [6.724, 0, 3.503], -PI / 2, 1.924, 3.06, 4, 'oak', 0.622)
   local([5.379, 0, 4.289], PI, () => {
@@ -105,6 +132,10 @@ export function bedrooms(k) {
     cabinetry(k, [x + 2.131, 0, 4.154], PI, 2.054, 3.051, 4, 'sand', 0.619)
     box([x + 0.352, 0.752, 1.005], [0.486, 0.06, 1.626], 'oak', 0.011)
     for (const d of [-1, 1]) box([x + 0.352, 0.362, 1.005 + d * 0.701], [0.469, 0.72, 0.04], 'oak', 0.005)
+    book(k, [x + 0.348, 0.782, 1.056], 0.08, key)
+    book(k, [x + 0.358, 0.815, 1.047], -0.08, 'canvas')
+    if (key === 'taupe') planter(k, [x + 0.368, 0.782, 0.719])
+    else bedsideClock(k, [x + 0.36, 0.782, 0.705])
     lamp(k, x + 0.368, 0.786, 1.439, 0.61)
     flush()
   }

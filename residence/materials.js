@@ -30,6 +30,11 @@ const finishes = {
   canvas: [0xfffcf7, 0.9, 0, 'weave', 0.0014],
   linen: [0xfefbf2, 0.84, 0, 'weave', 0.0013],
   wool: [0xd5cab9, 0.96, 0, 'rug', 0.003],
+  portrait: [0xffffff, 0.68, 0, 'portrait'],
+  rust: [0xb27052, 0.91, 0, 'weave', 0.002],
+  matcha: [0x728377, 0.24],
+  coffee: [0x663a24, 0.16],
+  citrus: [0xf29c39, 0.57, 0, 'cement', 0.0007],
   twig: [0x634f3e, 0.86],
   leaf: [0x506443, 0.63],
   sage: [0x7a855a, 0.73],
@@ -79,15 +84,22 @@ function grain(weave, scale) {
 
 export async function textures(asset) {
   const loader = new T.TextureLoader()
-  const [wood, stone, sky] = await Promise.all(
-    ['oak', 'stone', 'lake'].map((name) => loader.loadAsync(asset(name + '.webp'))),
+  const [wood, stone, sky, portrait] = await Promise.all(
+    ['oak.webp', 'stone.webp', 'lake.webp', 'portrait.jpg'].map((name) => loader.loadAsync(asset(name))),
   )
   wood.repeat.set(0.71, 0.47)
   stone.repeat.set(0.34, 0.51)
-  const maps = { wood, stone, cement: grain(false, 0.54), weave: grain(true, 2.75), rug: grain(true, 1.1) }
+  const maps = {
+    wood,
+    stone,
+    portrait,
+    cement: grain(false, 0.54),
+    weave: grain(true, 2.75),
+    rug: grain(true, 1.1),
+  }
   for (const tex of [...Object.values(maps), sky]) {
     tex.colorSpace = T.SRGBColorSpace
-    tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping
+    if (tex !== portrait) tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping
     tex.anisotropy = 6
   }
   return { maps, sky }
@@ -120,12 +132,14 @@ export function palette(maps) {
   const normal = {},
     clay = {}
   for (const [key, [color, roughness, metalness = 0, map, bumpScale]] of Object.entries(finishes)) {
-    const side = ['chair', 'linen', 'leaf', 'sage', 'canvas', 'taupe'].includes(key)
+    const side = ['chair', 'linen', 'leaf', 'sage', 'canvas', 'taupe', 'rust', 'sand', 'olive'].includes(key)
       ? T.DoubleSide
       : T.FrontSide
     const mat = new T.MeshStandardMaterial({ color, roughness, metalness, side })
     if (map) {
       mat.map = maps[map]
+    }
+    if (bumpScale) {
       mat.bumpMap = maps[map]
       mat.bumpScale = bumpScale
     }

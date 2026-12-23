@@ -1,3 +1,4 @@
+import { fruitBowl, cooktop, planter } from './everyday.js'
 import { PI, sin } from './geometry.js'
 import { chair, cabinetry, tap, vase } from './details.js'
 
@@ -49,7 +50,8 @@ export function kitchen(k) {
     for (let i = 0; i < 5; i++) box([-1.128 + 0.564 * i, 0.464, -0.551], [0.559, 0.788, 0.029], 'sand', 0.004)
     for (let i = 0; i < 3; i++) chair(k, (i - 1) * 0.864, 0.854, PI, 0.91, 0.669)
     basin(k, 0.605, 0.944, -0.107)
-    vase(k, [-0.883, 0.945, 0.071], 0.789, 'clay', false)
+    fruitBowl(k, [-0.615, 0.941, 0.137])
+    vase(k, [-1.056, 0.941, -0.029], 0.81, 'taupe')
     for (const d of [-1, 1]) rod([d * 0.79, 3.09, 0], [d * 0.79, 1.944, 0], 0.004, 'metal', 0.004, 8)
     box([0, 1.954, 0], [2.244, 0.039, 0.046], 'metal', 0.007)
     box([0, 1.931, 0], [2.216, 0.009, 0.034], 'light')
@@ -95,6 +97,8 @@ export function kitchen(k) {
     }
     cyl([x - d * 0.16, 0.966, 5.143], 0.021, 0.021, 0.029, 'steel')
   }
+  cooktop(k)
+  planter(k, [19.597, 0.925, 5.581])
   local([19.52, 0, 6.563], -PI / 2, () => {
     cabinetry(k, [0, 0, 0], 0, 2.698, 0.886, 4, 'taupe', 0.636)
     countertop(k, [0, 0.899, 0], [2.69, 0.051, 0.674], -0.295, 0.034)

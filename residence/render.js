@@ -161,6 +161,16 @@ export async function buildScene(canvas, asset) {
     scene.add(mesh)
   }
   if (offset !== lightData.length) throw Error('Lighting data out of date. Run npm run bake.')
+  const portrait = scene.getObjectByName('portrait')
+  const ray = new T.Raycaster()
+  function hitsPortrait(clientX, clientY) {
+    const { left, top, width, height } = canvas.getBoundingClientRect()
+    ray.setFromCamera(
+      { x: (2 * (clientX - left)) / width - 1, y: 1 - (2 * (clientY - top)) / height },
+      camera,
+    )
+    return ray.intersectObject(portrait, false).length > 0
+  }
   const sky = horizon(assets.sky)
   scene.add(sky)
   const studio = new RoomEnvironment()
@@ -271,6 +281,7 @@ export async function buildScene(canvas, asset) {
   return {
     resize,
     draw,
+    hitsPortrait,
     setWhite,
     export8K,
     dispose() {

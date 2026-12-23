@@ -1,3 +1,4 @@
+import { reading, throwBlanket, placeSettings, book } from './everyday.js'
 import { PI, cos, sin } from './geometry.js'
 import { chair, vase, plant, art, lamp, cabinetry } from './details.js'
 
@@ -58,12 +59,8 @@ function lounge(k) {
   ring([3.514, 0.066, 8.098], 0.37, 0.011, 'metal')
   for (const d of [-1, 1]) cyl([3.514 + d * 0.357, 0.178, 8.098], 0.013, 0.013, 0.224, 'metal')
   vase(k, [4.362, 0.431, 8.448], 0.74, 'taupe')
-  for (let i = 0; i < 2; i++)
-    box([4.029, 0.45 + 0.036 * i, 8.675], [0.263, 0.034, 0.188], i ? 'canvas' : 'walnut', 0.003, [
-      0,
-      0.15 * i,
-      0,
-    ])
+  reading(k)
+  throwBlanket(k)
   local([2.26, 0.036, 8.74], 1.89, () => {
     for (const d of [-1, 1]) {
       tube(
@@ -112,6 +109,7 @@ function dining(k) {
       for (let j = -1; j <= 1; j++) chair(k, d * 0.86, j * 0.806, (-d * PI) / 2)
     }
     vase(k, [0.015, 0.794, 0.044], 0.96, 'clay')
+    placeSettings(k)
     // Opal pendants at three heights.
     for (let j = -1; j <= 1; j++) {
       const x = j === 0 ? 0.127 : -0.102,
@@ -172,6 +170,16 @@ export function salon(k) {
   )
   ring([18.09, 0.912, 9.97], 0.072, 0.013, 'walnut', [0, 0, 0])
   cabinetry(k, [18.11, 0, 8.291], 0, 2.508, 0.68, 4, 'oak', 0.454)
+  book(k, [17.46, 0.68, 8.34], 0.06, 'olive')
+  book(k, [17.45, 0.713, 8.32], -0.11, 'canvas')
+  for (const [x, h] of [
+    [18.771, 0.185],
+    [18.948, 0.126],
+  ]) {
+    cyl([x, 0.68 + h / 2, 8.326], 0.076, 0.074, h, 'matcha')
+    cyl([x, 0.692 + h, 8.326], 0.078, 0.078, 0.024, 'walnut')
+    cyl([x, 0.714 + h, 8.326], 0.015, 0.01, 0.021, 'brass')
+  }
   art(k, [18.11, 1.754, 8.093], 1.027, 1.44)
   plant(k, 19.31, 10.99, 0.789)
   rod([18, 3.1, 9.98], [18, 2.134, 9.98], 0.006, 'metal')

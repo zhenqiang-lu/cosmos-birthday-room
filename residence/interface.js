@@ -2,11 +2,7 @@ import { width, depth, height, rooms, furniture, glazing, walls } from './plan.j
 
 const paths = {
   logo: 'M2 20V7l9-4 11 5v12H2Zm9-17v17M2 12l9-4 11 5m-6-2v9m3-3h3',
-  cube: 'M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10',
-  sphere: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM6 12a6 6 0 0 1 6-6m-5 9h.01',
   map: 'M3 3h18v18H3ZM3 12h4m4 0h2V3m0 9h8m-5 4v5',
-  camera:
-    'M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Zm13.5 6.5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 1 0 9 0Z',
   left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   up: 'm7 15 5-5 5 5',
@@ -57,14 +53,7 @@ export function controls() {
   group.innerHTML = `
     <header>
       <div class="identity">${icon('logo')}<div><strong>湖畔平层</strong><small>${width * depth} ㎡<i></i>层高 ${height} m</small></div></div>
-      <div class="tools">
-        <div class="modes glass" role="group" aria-label="显示模式">
-          <button aria-pressed="true" data-mode="color">${icon('sphere')}材质</button>
-          <button aria-pressed="false" data-mode="white">${icon('cube')}白模</button>
-        </div>
-        <button class="glass capture" aria-label="导出 8K 图片" title="导出 8K 图片">${icon('camera')}8K</button>
-        <button class="glass screen" title="全屏" aria-label="全屏" hidden>${icon('expand')}</button>
-      </div>
+      <button class="glass screen" title="全屏" aria-label="全屏" hidden>${icon('expand')}</button>
     </header>
     <div class="stick glass" aria-hidden="true">${icon('stick')}<span></span></div>
     <div class="tour">
@@ -83,6 +72,10 @@ export function controls() {
       </div>
       <div class="plan">${floorPlan()}<div class="labels">${labels()}</div></div>
       <div class="scale"><span>${width} × ${depth} m</span><span>层高 ${height} m</span><span>↑ N</span></div>
+    </dialog>
+    <dialog class="portrait" aria-label="主卧床头照片">
+      <img alt="戴着墨镜、围着蓝灰色围巾的肖像" draggable="false">
+      <button class="close" aria-label="收起照片">${icon('close')}</button>
     </dialog>
     <div class="veil" role="status">${icon('logo')}<span>正在载入住宅</span><progress max="1"></progress></div>
     <div class="notice glass" role="status" hidden></div>

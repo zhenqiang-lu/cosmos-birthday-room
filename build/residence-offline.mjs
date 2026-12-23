@@ -1,14 +1,16 @@
 import { build } from 'esbuild'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
+const formats = {
+  webp: 'image/webp',
+  jpg: 'image/jpeg',
+  svg: 'image/svg+xml',
+  bin: 'application/octet-stream',
+}
 const files = {}
-for (const file of ['lake.webp', 'oak.webp', 'stone.webp', 'icon.svg', 'lighting.bin']) {
+for (const file of ['lake.webp', 'oak.webp', 'stone.webp', 'portrait.jpg', 'icon.svg', 'lighting.bin']) {
   const content = await readFile('github-pages/residence/' + file)
-  const mime = file.endsWith('.webp')
-    ? 'image/webp'
-    : file.endsWith('.svg')
-      ? 'image/svg+xml'
-      : 'application/octet-stream'
+  const mime = formats[file.split('.').pop()]
   files[file] = 'data:' + mime + ';base64,' + content.toString('base64')
 }
 const { outputFiles } = await build({

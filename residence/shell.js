@@ -1,3 +1,4 @@
+import { vase } from './details.js'
 import { height, walls, openings, glazing, width, depth } from './plan.js'
 import { PI, sin, cos, tau, surface } from './geometry.js'
 
@@ -61,6 +62,30 @@ export function shell(k) {
   for (let i = 0; i < 5; i++) emit([16.52 + 0.614 * i, 0.621, 4.245], [0.66, 0.42, 0.228], 0.481)
   box([17.075, 1.55, 4.428], [0.014, 3.062, 0.016], 'light')
   for (let i = 0; i < 5; i++) emit([17.075, 0.35 + i * 0.578, 4.387], [0.585, 0.381, 0.226], 0.419)
+  vase(k, [17.278, 0.922, 4.326], 0.87, 'matcha')
+  // A shallow catchall for keys at the door.
+  local([18.293, 0.922, 4.323], PI, () => {
+    k.turned(
+      [0, 0, 0],
+      [
+        [0.001, 0],
+        [0.073, 0],
+        [0.108, 0.031],
+        [0.102, 0.035],
+        [0.071, 0.009],
+        [0.001, 0.009],
+      ],
+      'taupe',
+    )
+    k.ring([-0.038, 0.014, 0.018], 0.021, 0.002, 'steel')
+    for (const offset of [0, 0.64]) {
+      local([-0.019, 0.012, 0.014], offset, () => {
+        k.ring([0.004, 0.002, 0], 0.01, 0.003, 'brass')
+        box([0.032, 0.003, 0], [0.046, 0.004, 0.009], 'brass')
+        box([0.05, 0.003, 0.006], [0.007, 0.004, 0.009], 'brass')
+      })
+    }
+  })
   // Recessed entry door in the east facade.
   local([19.835, 0, 3.94], -PI / 2, () => {
     box([0, 1.23, 0.012], [1.158, 2.46, 0.03], 'metal')

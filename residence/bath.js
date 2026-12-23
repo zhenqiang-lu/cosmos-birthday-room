@@ -1,3 +1,4 @@
+import { vanity } from './everyday.js'
 import { PI, sin, cos, tau, surface } from './geometry.js'
 import { tap } from './details.js'
 
@@ -36,6 +37,7 @@ export function bathrooms(k) {
         'ceramic',
       )
       cyl([0, 0.881, 0.051], 0.021, 0.021, 0.006, 'steel')
+      vanity(k, w)
       tap(k, 0, 0.86, -0.189)
       box([0, 1.876, -0.26], [w - 0.011, 1.262, 0.059], 'metal', 0.022)
       box([0, 1.876, -0.227], [w - 0.04, 1.23, 0.012], 'mirror', 0.005)
@@ -66,6 +68,33 @@ export function bathrooms(k) {
     }),
     'ceramic',
   )
+  // A towel folds over a rail next to the freestanding bath.
+  local([7.035, 1.433, 0.773], -PI / 2, () => {
+    for (const d of [-1, 1]) rod([d * 0.307, 0, 0], [d * 0.307, 0, 0.091], 0.011, 'steel')
+    rod([-0.317, 0, 0.091], [0.317, 0, 0.091], 0.011, 'steel')
+    for (const [offset, width, key] of [
+      [-0.133, 0.287, 'olive'],
+      [0.146, 0.211, 'linen'],
+    ]) {
+      add(
+        surface(
+          28,
+          48,
+          (u, v) => {
+            const a = PI * Math.max(0, Math.min(1, (v - 0.375) * 8))
+            return [
+              offset + width * (u - 0.5),
+              0.022 * sin(a) - Math.max(0, 0.375 - v, v - 0.5),
+              0.091 - (0.022 + 0.009 * sin(7 * u * PI)) * cos(a),
+            ]
+          },
+          true,
+        ),
+        key,
+      )
+    }
+  })
+  box([5.608, 0.011, 1.479], [0.704, 0.022, 0.461], 'wool', 0.01)
   tap(k, 6.179, 0.591, 0.456)
   cyl([6.179, 0.299, 0.456], 0.021, 0.021, 0.6, 'steel')
   box([14.417, 0.029, 0.754], [1.129, 0.058, 1.163], 'tile')

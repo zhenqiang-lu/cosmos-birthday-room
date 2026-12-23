@@ -4,7 +4,7 @@ Three.js / WebGL 2 实时住宅漫游。这是一套概念户型，按外轮廓 
 
 - 拖动环顾，WASD、方向键或左下角摇杆移动，滚轮或双指缩放，Home 返回客厅。
 - 点房名或右下角户型图跳转至 13 个位置之一，左右箭头切换空间。当前点和扇形表示位置与朝向。
-- 右上角可在材质与白模之间原位切换。8K 相机将当前视角按横屏 7680 × 4320 或竖屏 4320 × 7680 分块渲染为 PNG。出图不含界面，画幅不同会改变画面边缘的取景。实时画布按设备分辨率和像素预算绘制。8K 导出建议使用桌面浏览器。
+- 点主卧床头的照片可看大图，再点一次或按 Esc 返回原视角。桌面浏览器支持全屏漫游。
 
 ## 运行和修改
 
@@ -14,7 +14,7 @@ Three.js / WebGL 2 实时住宅漫游。这是一套概念户型，按外轮廓 
 - 改动几何、灯位或顶点顺序后，使用支持 C++17 的编译器运行 `npm run bake`，将生成的 `github-pages/residence/lighting.bin` 与源代码一起保存。默认每顶点 512 次采样。开发预览可用 `npm run bake -- 28`。日常构建和网页端均直接使用已有数据，无需编译器。
 - `app/` 与 `github-pages/index.html` 共用场景、资源和样式。运行 `npm run build:pages` 生成静态入口，随后运行 `python3 -m http.server 8080 --directory github-pages` 预览。推送 main 后 GitHub Actions 通过 `npm ci` 构建并发布静态目录，支持项目子路径。
 - `npm run build:residence` 生成可在本地打开的单文件 `outputs/lakeside.html`，内含材质、照明和脚本。
-- 原生日卧室的代码、样式和照片保留在 `birthday/`。原静态资源移至 `birthday/assets/`，未包含在新站点和离线文件中。
+- 原生日卧室的代码、样式及资源保留在 `birthday/`。主卧使用 `github-pages/residence/portrait.jpg`，离线 HTML 也内嵌了这张照片。公开部署后，访客可以访问照片文件。
 
 ## 原小游戏 · 月薪三千
 

@@ -13,6 +13,7 @@ import {
   glazing,
   walls,
 } from '../residence/plan.js'
+import { Box3 } from 'three'
 import { model } from '../residence/model.js'
 
 test('240 ㎡外轮廓连续，站点保持平视且位于对应房间', () => {
@@ -84,4 +85,19 @@ test('模型几何数据有效，预计算照明和所有顶点一一对应', as
   assert.equal(bytes.length, 3 * count)
   assert.ok(bytes.some((value) => value > 100))
   assert.ok(emitters.length > 0)
+})
+
+test('主卧床头的照片保持原图纵横比、完整画幅和正向朝向', () => {
+  const frames = model().batches.filter((batch) => batch.material === 'portrait')
+  assert.equal(frames.length, 1)
+  const { position, uv } = frames[0].geometry.attributes
+  const bounds = new Box3().setFromBufferAttribute(position)
+  const { min, max } = bounds
+  assert.equal(locationAt({ x: min.x, z: min.z }), '主卧')
+  assert.ok(min.y > eye && max.y < height)
+  assert.ok(Math.abs((max.z - min.z) / (max.y - min.y) - 1080 / 1441) < 1e-6)
+  for (let i = 0; i < position.count; i++) {
+    assert.ok(Math.abs(uv.getX(i) - (max.z - position.getZ(i)) / (max.z - min.z)) < 1e-6)
+    assert.ok(Math.abs(uv.getY(i) - (position.getY(i) - min.y) / (max.y - min.y)) < 1e-6)
+  }
 })

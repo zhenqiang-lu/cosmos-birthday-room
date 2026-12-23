@@ -21,7 +21,8 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
   root.append(ui)
   const get = (s) => ui.querySelector(s),
     all = (s) => ui.querySelectorAll(s)
-  const map = get('dialog'),
+  const map = get('dialog[aria-labelledby]'),
+    portrait = get('.portrait'),
     stick = get('.stick'),
     nub = get('.stick span'),
     screen = get('.screen')
@@ -41,11 +42,10 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
     forward = 0
   let api,
     raf,
+    tap,
     previous = 0,
-    white = false,
-    busy = false,
     toast
-  const ready = () => api && !busy && !map.open
+  const ready = () => api && !map.open && !portrait.open
   function updatePlan() {
     const label = locationAt(view)
     if (place.textContent !== label) place.textContent = label
@@ -87,6 +87,8 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
     release()
     held.clear()
     pointers.clear()
+    tap = null
+    canvas.style.cursor = ''
   }
   function visit(index) {
     stop()
@@ -105,7 +107,7 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
   }
   on(get('.mini'), 'click', showMap)
   on(get('.place'), 'click', showMap)
-  on(get('.close'), 'click', () => map.close())
+  on(get('.plan-head .close'), 'click', () => map.close())
   on(map, 'click', (e) => {
     if (e.target === map) {
       const r = map.getBoundingClientRect()
@@ -113,6 +115,17 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
     }
   })
   on(map, 'close', invalidate)
+  function showPortrait() {
+    stop()
+    const img = get('.portrait img')
+    if (!img.src) img.src = asset('portrait.jpg')
+    portrait.showModal()
+  }
+  on(portrait, 'click', () => portrait.close())
+  on(portrait, 'close', invalidate)
+  function overPortrait(e) {
+    return ready() && locationAt(view) === '主卧' && api.hitsPortrait(e.clientX, e.clientY)
+  }
   for (const button of all('[data-room]')) on(button, 'click', () => visit(+button.dataset.room))
   for (const button of all('[data-step]'))
     on(button, 'click', () => {
@@ -120,14 +133,6 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
       const i = rooms.findIndex((r) => r.name === locationAt(view))
       const direction = Number(button.dataset.step)
       visit(((i < 0 && direction < 0 ? 0 : i) + direction + rooms.length) % rooms.length)
-    })
-  for (const button of all('[data-mode]'))
-    on(button, 'click', () => {
-      if (!ready()) return
-      white = button.dataset.mode === 'white'
-      for (const other of all('[data-mode]')) other.setAttribute('aria-pressed', String(other === button))
-      api.setWhite(white)
-      invalidate()
     })
   function tell(text) {
     notice.textContent = text
@@ -157,6 +162,7 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
       e.preventDefault()
       visit(0)
     }
+    if (e.code === 'Enter' && e.target === canvas && locationAt(view) === '主卧') showPortrait()
     if (!keys[e.code]) return
     e.preventDefault()
     if (!held.size) previous = performance.now()
@@ -204,12 +210,21 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
   )
   on(canvas, 'pointerdown', (e) => {
     if (!ready() || e.button !== 0 || pointers.size >= 2) return
+    tap = pointers.size === 0 && joystick === null && overPortrait(e) ? e : null
+    canvas.style.cursor = ''
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId, e)
   })
   on(canvas, 'pointermove', (e) => {
     const last = pointers.get(e.pointerId)
-    if (!last) return
+    if (!last) {
+      if (e.pointerType === 'mouse') canvas.style.cursor = overPortrait(e) ? 'zoom-in' : ''
+      return
+    }
+    if (tap) {
+      if (Math.hypot(tap.clientX - e.clientX, tap.clientY - e.clientY) < 6) return
+      tap = null
+    }
     pointers.set(e.pointerId, e)
     if (pointers.size === 2) {
       const peer = Array.from(pointers.values()).find((v) => v !== e)
@@ -222,35 +237,14 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
     view.pitch = clamp(view.pitch + (e.clientY - last.clientY) * speed, -1.37, 1.37)
     invalidate()
   })
-  on(canvas, 'lostpointercapture', (e) => pointers.delete(e.pointerId))
-
-  on(get('.capture'), 'click', async () => {
-    if (!ready()) return
-    stop()
-    busy = true
-    message.textContent = '正在渲染 8K 图片'
-    bar.value = 0
-    veil.hidden = false
-    try {
-      const blob = await api.export8K(view, (value) => {
-        bar.value = value
-        if (value === 1) message.textContent = '正在保存图片'
-      })
-      if (events.signal.aborted) return
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = `湖畔平层-${locationAt(view)}-${white ? '白模' : '材质'}-8K.png`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000)
-    } catch (error) {
-      console.error(error)
-      tell('图片导出失败，请尝试在电脑浏览器中导出')
-    } finally {
-      busy = false
-      if (events.signal.aborted) api.dispose()
-      veil.hidden = true
-    }
+  // Touch browsers synthesize a click after pointerup. Open on that click
+  // so the same tap cannot land on the backdrop and immediately dismiss it.
+  on(canvas, 'click', (e) => {
+    if (tap && overPortrait(e)) showPortrait()
+    tap = null
   })
+  on(canvas, 'pointercancel', () => { tap = null })
+  on(canvas, 'lostpointercapture', (e) => pointers.delete(e.pointerId))
 
   async function init() {
     if (events.signal.aborted) return
@@ -278,6 +272,6 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
     cancelAnimationFrame(raf)
     clearTimeout(toast)
     ui.remove()
-    if (!busy) api?.dispose()
+    api?.dispose()
   }
 }
