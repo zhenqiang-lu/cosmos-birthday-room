@@ -1,4 +1,4 @@
-name: Deploy Birthday to GitHub Pages
+name: Deploy Residence to GitHub Pages
 
 on:
   push:

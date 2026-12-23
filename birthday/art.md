@@ -1,6 +1,6 @@
 # 卧室美术素材
 
-以下素材均由内置 imagegen 生成，转换为 WebP 后保存在 `github-pages/birthday/`。墙上四幅画共用一张纹理，通过画框的 UV 坐标选择不同区域。
+以下素材均由内置 imagegen 生成，转换为 WebP 后保存在 `birthday/assets/`。墙上四幅画共用一张纹理，通过画框的 UV 坐标选择不同区域。
 
 ## paris.webp
 

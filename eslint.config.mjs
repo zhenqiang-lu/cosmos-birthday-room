@@ -11,7 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
-    "github-pages/birthday/scene.js",
+    "github-pages/residence/tour.js",
     "outputs/**",
     "next-env.d.ts",
   ]),

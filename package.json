@@ -12,9 +12,11 @@
     "test": "npm run build && node --test tests/*.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
+    "bake": "node build/bake.mjs",
     "build:wechat": "node build/minigame.mjs",
     "build:offline": "node build/offline.mjs",
-    "build:pages": "esbuild birthday/boot.js --bundle --minify --format=esm --outfile=github-pages/birthday/scene.js",
+    "build:residence": "node build/residence-offline.mjs",
+    "build:pages": "esbuild residence/boot.js --bundle --minify --format=esm --outfile=github-pages/residence/tour.js",
     "prepare": "npm run build:pages",
     "prebuild": "npm run build:pages"
   },

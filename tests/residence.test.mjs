@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import {
+  width,
+  depth,
+  height,
+  eye,
+  rooms,
+  walkable,
+  walk,
+  locationAt,
+  glazing,
+  walls,
+} from '../residence/plan.js'
+import { model } from '../residence/model.js'
+
+test('240 ㎡外轮廓连续，站点保持平视且位于对应房间', () => {
+  assert.equal(width * depth, 240)
+  assert.equal(height, 3.1)
+  assert.equal(eye, 1.53)
+  assert.equal(rooms.length, 13)
+  assert.equal(new Set(rooms.map((r) => r.name)).size, rooms.length)
+  for (const room of rooms) {
+    assert.ok(walkable(room.x, room.z), room.name)
+    assert.equal(locationAt(room), room.name)
+    assert.equal(room.pitch, 0)
+  }
+  for (const axis of ['x', 'z']) {
+    const segments = [...walls.filter((v) => v.exterior), ...glazing].filter((v) => v.axis === axis)
+    for (const offset of new Set(segments.map((v) => v.offset))) {
+      const line = segments.filter((v) => v.offset === offset).sort((a, b) => a.from - b.from)
+      for (let i = 1; i < line.length; i++) assert.equal(line[i - 1].to, line[i].from)
+    }
+  }
+})
+
+test('沿 10 cm 网格从玄关可连续步行至全部房间', () => {
+  const entry = rooms.find((r) => r.name === '玄关')
+  const cell = ({ x, z }) => Math.round(x * 10) + Math.round(z * 10) * 256
+  const queue = new Set([cell(entry)])
+  for (const code of queue) {
+    for (const step of [1, -1, 256, -256]) {
+      const next = code + step
+      if (!queue.has(next) && walkable((next % 256) / 10, Math.floor(next / 256) / 10)) queue.add(next)
+    }
+  }
+  for (const r of rooms) assert.ok(queue.has(cell(r)), r.name)
+})
+
+test('行走不能穿过媒体墙、封闭门窗、沙发或岛台，斜向不加速', () => {
+  for (const [x, z] of [
+    [3, 6.02],
+    [4, 10],
+    [12.96, 9.08],
+    [19.9, 3.9],
+    [1, 11.93],
+  ])
+    assert.equal(walkable(x, z), false)
+  const p = { x: 3.5, z: 7.3, yaw: 0 }
+  for (let i = 0; i < 50; i++) walk(p, 0, 1, 3)
+  assert.ok(p.z >= 6.8 && p.z < 7)
+  const v = { x: 8, z: 6.3, yaw: 0 }
+  walk(v, 1, 1, 0.04)
+  assert.ok(Math.abs(Math.hypot(v.x - 8, v.z - 6.3) - 1.72 * 0.04) < 1e-8)
+})
+
+test('模型几何数据有效，预计算照明和所有顶点一一对应', async () => {
+  const { batches, emitters } = model()
+  const bytes = await readFile('github-pages/residence/lighting.bin')
+  let count = 0
+  for (const { geometry: g, material: name } of batches) {
+    const { position, normal, uv } = g.attributes
+    for (const attr of [position, normal, uv]) {
+      assert.equal(attr.count, position.count, name)
+      assert.ok(attr.array.every(Number.isFinite), name)
+    }
+    assert.ok(
+      g.index.array.every((i) => i < position.count),
+      name,
+    )
+    count += position.count
+  }
+  assert.equal(bytes.length, 3 * count)
+  assert.ok(bytes.some((value) => value > 100))
+  assert.ok(emitters.length > 0)
+})
