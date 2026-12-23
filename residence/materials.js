@@ -10,6 +10,13 @@ const finishes = {
   base: [0xc6c1b8, 0.62],
   oak: [0xf2e9e3, 0.49, 0, 'wood', 0.0014],
   walnut: [0x917661, 0.48, 0, 'wood', 0.0016],
+  cellarOak: [0x715346, 0.51, 0, 'wood', 0.0014],
+  merlot: [0x690720, 0.24, 0.07],
+  claret: [0x32161c, 0.16, 0.1],
+  vine: [0x152f1b, 0.19, 0.12],
+  bottle: [0x202023, 0.18, 0.13],
+  capsule: [0x812636, 0.36, 0.36],
+  label: [0xffffff, 0.82, 0, 'labels'],
   stone: [0xfffdf9, 0.34, 0, 'stone', 0.00046],
   clay: [0xe2d9ca, 0.77, 0, 'cement', 0.0016],
   black: [0x121416, 0.48, 0.31],
@@ -82,6 +89,45 @@ function grain(weave, scale) {
   return map
 }
 
+// Three original paper labels share a texture and one draw call per rack.
+function wineLabels() {
+  const paper = document.createElement('canvas')
+  paper.width = 768
+  paper.height = 256
+  const ctx = paper.getContext('2d')
+  ctx.textAlign = 'center'
+  const labels = [
+    ['RIVE', '2018', '#f1e6cf', '#672739'],
+    ['COTEAU', '2021', '#ede0bf', '#394434'],
+    ['LAC', '2016', '#302626', '#e5c385'],
+  ]
+  for (const [name, year, base, ink] of labels) {
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, 256, 256)
+    ctx.strokeStyle = ctx.fillStyle = ink
+    ctx.lineWidth = 2
+    ctx.strokeRect(11, 11, 234, 234)
+    ctx.beginPath()
+    ctx.arc(128, 67, 30, 0, 2 * Math.PI)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(65, 85)
+    ctx.lineTo(115, 61)
+    ctx.lineTo(149, 83)
+    ctx.lineTo(174, 73)
+    ctx.lineTo(193, 85)
+    ctx.stroke()
+    ctx.font = 'bold 39px Georgia,serif'
+    ctx.fillText(name, 128, 148)
+    ctx.font = '15px Georgia,serif'
+    ctx.fillText('R É S E R V E', 128, 178)
+    ctx.font = '22px Georgia,serif'
+    ctx.fillText(year, 128, 219)
+    ctx.translate(256, 0)
+  }
+  return new T.CanvasTexture(paper)
+}
+
 export async function textures(asset) {
   const loader = new T.TextureLoader()
   const [wood, stone, sky, portrait] = await Promise.all(
@@ -93,13 +139,14 @@ export async function textures(asset) {
     wood,
     stone,
     portrait,
+    labels: wineLabels(),
     cement: grain(false, 0.54),
     weave: grain(true, 2.75),
     rug: grain(true, 1.1),
   }
   for (const tex of [...Object.values(maps), sky]) {
     tex.colorSpace = T.SRGBColorSpace
-    if (tex !== portrait) tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping
+    if (tex !== portrait && tex !== maps.labels) tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping
     tex.anisotropy = 6
   }
   return { maps, sky }
@@ -159,6 +206,15 @@ export function palette(maps) {
       depthWrite: false,
       roughness: 0.11,
       metalness: 0.48,
+    })
+    mode.crystal = new T.MeshStandardMaterial({
+      color: 0xd2e4eb,
+      roughness: 0.085,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.18,
+      depthWrite: false,
+      side: T.DoubleSide,
     })
     mode.frost = new T.MeshStandardMaterial({
       color: 0xf7f8f5,

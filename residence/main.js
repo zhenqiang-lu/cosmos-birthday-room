@@ -1,5 +1,5 @@
 import { controls, icon } from './interface.js'
-import { rooms, walk, locationAt } from './plan.js'
+import { rooms, walk, look, locationAt } from './plan.js'
 import { buildScene } from './render.js'
 
 const keys = {
@@ -232,9 +232,7 @@ export function mountResidence(root, asset = (file) => './residence/' + file) {
       zoom(distance(e) / distance(last))
       return
     }
-    const speed = 2.1 / (Math.min(910, canvas.clientHeight) * view.zoom)
-    view.yaw += (e.clientX - last.clientX) * speed
-    view.pitch = clamp(view.pitch + (e.clientY - last.clientY) * speed, -1.37, 1.37)
+    look(view, e.clientX - last.clientX, e.clientY - last.clientY, canvas.clientHeight)
     invalidate()
   })
   // Touch browsers synthesize a click after pointerup. Open on that click

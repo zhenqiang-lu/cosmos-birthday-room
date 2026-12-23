@@ -18,7 +18,7 @@ try {
       if (!buffer.array.every(Number.isFinite)) throw Error('Invalid ' + m)
     positions.push(Buffer.from(position.array.buffer))
     normals.push(Buffer.from(normal.array.buffer))
-    if (!['glass', 'frost', 'light', 'opal'].includes(m)) {
+    if (!['glass', 'crystal', 'frost', 'light', 'opal'].includes(m)) {
       const index = Uint32Array.from(g.index.array, (v) => vertices + v)
       indices.push(Buffer.from(index.buffer))
     }

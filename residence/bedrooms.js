@@ -139,23 +139,22 @@ export function bedrooms(k) {
     lamp(k, x + 0.368, 0.786, 1.439, 0.61)
     flush()
   }
-  // Open shelving in the storage room, a closed bank of flush coat cabinets.
-  for (const x of [16.754, 19.504]) {
-    for (const z of [0.245, 1.543, 3.164])
-      for (const d of [-1, 1]) box([x + d * 0.219, 1.371, z], [0.034, 2.747, 0.034], 'metal')
-    for (let i = 0; i < 6; i++) {
-      const y = 0.191 + i * 0.478
-      box([x, y, 1.726], [0.509, 0.04, 2.954], 'oak', 0.004)
-      if (i % 2)
-        for (let j = 0; j < 3; j++) {
-          const z = 0.576 + j * 0.69
-          box([x, y + 0.177, z], [0.424, 0.31, 0.568], 'canvas', 0.015)
-          box([x, y + 0.343, z], [0.438, 0.046, 0.593], 'taupe', 0.008)
-          box([x + (x < 18 ? 0.218 : -0.218), y + 0.198, z], [0.009, 0.039, 0.121], 'walnut', 0.003)
-        }
-    }
+  // Keep a 93 cm aisle from the separate storage door to the tall cupboard.
+  for (const z of [0.704, 1.918, 3.173])
+    for (const x of [19.446, 19.79]) box([x, 1.371, z], [0.03, 2.74, 0.03], 'metal')
+  for (let i = 0; i < 6; i++) {
+    const y = 0.191 + i * 0.478
+    box([19.62, y, 1.94], [0.406, 0.04, 2.533], 'oak', 0.004)
+    if (i % 2)
+      for (let j = 0; j < 3; j++) {
+        const z = 0.995 + j * 0.744
+        box([19.62, y + 0.177, z], [0.357, 0.31, 0.508], 'canvas', 0.015)
+        box([19.62, y + 0.343, z], [0.373, 0.046, 0.534], 'taupe', 0.008)
+        box([19.438, y + 0.198, z], [0.009, 0.039, 0.121], 'walnut', 0.003)
+      }
   }
-  cabinetry(k, [18.129, 0, 0.428], 0, 2.081, 2.921, 4, 'oak', 0.49)
+  box([19.62, 1.43, 0.405], [0.417, 2.86, 0.456], 'oak')
+  cabinetry(k, [18.946, 0, 0.4], 0, 0.894, 2.921, 2, 'oak', 0.46)
   cabinetry(k, [0.446, 0, 5.311], PI / 2, 1.246, 3.049, 2, 'oak', 0.532)
   flush()
 }

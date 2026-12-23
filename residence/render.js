@@ -155,7 +155,7 @@ export async function buildScene(canvas, asset) {
     const mesh = new T.Mesh(g, modes[0][key])
     if (!modes[0][key]) throw Error('Missing finish ' + key)
     mesh.name = key
-    mesh.castShadow = !['glass', 'frost', 'light'].includes(key)
+    mesh.castShadow = !['glass', 'crystal', 'frost', 'light'].includes(key)
     mesh.receiveShadow = true
     meshList.push(mesh)
     scene.add(mesh)

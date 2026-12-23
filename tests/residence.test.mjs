@@ -9,18 +9,19 @@ import {
   rooms,
   walkable,
   walk,
+  look,
   locationAt,
   glazing,
   walls,
 } from '../residence/plan.js'
-import { Box3 } from 'three'
+import { Box3, Euler, Vector3 } from 'three'
 import { model } from '../residence/model.js'
 
 test('240 ㎡外轮廓连续，站点保持平视且位于对应房间', () => {
   assert.equal(width * depth, 240)
   assert.equal(height, 3.1)
   assert.equal(eye, 1.53)
-  assert.equal(rooms.length, 13)
+  assert.equal(rooms.length, 14)
   assert.equal(new Set(rooms.map((r) => r.name)).size, rooms.length)
   for (const room of rooms) {
     assert.ok(walkable(room.x, room.z), room.name)
@@ -100,4 +101,39 @@ test('主卧床头的照片保持原图纵横比、完整画幅和正向朝向',
     assert.ok(Math.abs(uv.getX(i) - (max.z - position.getZ(i)) / (max.z - min.z)) < 1e-6)
     assert.ok(Math.abs(uv.getY(i) - (position.getY(i) - min.y) / (max.y - min.y)) < 1e-6)
   }
+})
+
+test('拖动方向与镜头转向一致，俯仰保持在视角范围内', () => {
+  for (const [dx, dy] of [
+    [-80, 0],
+    [80, 0],
+    [0, -80],
+    [0, 80],
+  ]) {
+    const view = { yaw: 0, pitch: 0, zoom: 1 }
+    look(view, dx, dy, 800)
+    const facing = new Vector3(0, 0, -1).applyEuler(new Euler(view.pitch, view.yaw, 0, 'YXZ'))
+    assert.ok(dx ? facing.x * dx > 0 : facing.y * dy < 0)
+    look(view, -dx, -dy, 800)
+    assert.equal(view.yaw, 0)
+    assert.equal(view.pitch, 0)
+  }
+  const view = { yaw: 0, pitch: 0, zoom: 1 }
+  look(view, 0, -5000, 800)
+  assert.equal(view.pitch, 1.37)
+  look(view, 0, 5000, 800)
+  assert.equal(view.pitch, -1.37)
+})
+
+test('藏酒室和储物间从玄关分别进入，酒架、吧台和隔墙不可穿过', () => {
+  for (const name of ['藏酒室', '储物间']) {
+    const room = rooms.find((r) => r.name === name)
+    const view = { x: room.x, z: 3.83, yaw: 0 }
+    assert.equal(locationAt(view), '玄关')
+    for (let i = 0; i < 26; i++) walk(view, 0, 1, 0.05)
+    assert.equal(locationAt(view), name)
+    assert.ok(view.z < 1.7)
+  }
+  for (const x of [16.62, 18.19, 18.43, 19.62]) assert.equal(walkable(x, 1.7), false)
+  assert.equal(walkable(17.39, 0.6), false)
 })

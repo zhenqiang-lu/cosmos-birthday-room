@@ -42,7 +42,7 @@ function labels() {
   return rooms
     .map(
       ({ name, bounds: [x1, z1, x2, z2] }, i) =>
-        `<button data-room="${i}" style="left:${(50 * (x1 + x2)) / width}%;top:${(50 * (z1 + z2)) / depth}%">${name}</button>`,
+        `<button data-room="${i}" ${x2 - x1 < 2.3 ? 'class="narrow"' : ''} style="left:${(50 * (x1 + x2)) / width}%;top:${(50 * (z1 + z2)) / depth}%">${name}</button>`,
     )
     .join('')
 }

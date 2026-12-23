@@ -69,9 +69,12 @@ run('x', 2.47, 4.34, 7.04, [[5.21, 6.17]])
 for (const x of [7.1, 10.43, 13.76]) run('z', x, 0.16, 4.49)
 run('x', 3.3, 13.82, 19.84, [
   [14.05, 15.02],
-  [17.12, 18.12],
+  [16.74, 18.04],
+  [18.56, 19.6],
 ])
 run('z', 16.35, 0.16, 3.24)
+// The windowless north-east bay has two independent doors off the foyer.
+run('z', 18.43, 0.16, 3.24, [], 0.1)
 // Freestanding media wall. No cross-wall between dining and lounge.
 run('x', 6.02, 1.56, 6.98)
 run('x', 4.55, 15.66, 19.84)
@@ -96,6 +99,7 @@ const framing = [
   [0.19, 0.82],
   [0.108, 0.91],
   [0.057, 0.93],
+  [0.061, 0.92],
 ]
 export const rooms = [
   // label, floor-plan bounds, standing position, target on the horizontal plane
@@ -110,8 +114,9 @@ export const rooms = [
   ['次卧一', [7.1, 0, 10.43, 4.55], [7.74, 4.09], [9.05, 1.79]],
   ['次卧二', [10.43, 0, 13.76, 4.55], [11.1, 4.09], [12.38, 1.79]],
   ['公卫', [13.76, 0, 16.35, 3.3], [14.55, 3.04], [15.25, 0.54]],
-  ['储物间', [16.35, 0, 20, 3.3], [17.67, 2.97], [18.5, 0.7]],
+  ['储物间', [18.43, 0, 20, 3.3], [18.91, 3.04], [19.37, 0.7]],
   ['玄关', [13.76, 3.3, 20, 4.55], [19.42, 3.67], [15.74, 4.35]],
+  ['藏酒室', [16.35, 0, 18.43, 3.3], [17.39, 3.09], [17.39, 0.34]],
 ].map(([name, bounds, [x, z], [u, v]], i) => ({
   name,
   bounds,
@@ -166,9 +171,14 @@ for (const x of [7.1, 10.43]) {
 block(15.96, 2.44, 0.63, 1.32)
 block(15.87, 1.32, 0.78, 0.46)
 block(14.36, 0.65, 1, 0.92)
-block(16.71, 1.68, 0.56, 2.94)
-block(18.18, 0.46, 2.26, 0.56)
-block(19.54, 1.74, 0.6, 3)
+// Tasting counter, side racks and the retracted glass door leaves.
+block(17.39, 0.47, 1.96, 0.62)
+block(16.55, 1.99, 0.28, 2.43)
+block(18.21, 1.99, 0.34, 2.43)
+block(16.63, 3.25, 0.43, 0.09)
+block(18.16, 3.25, 0.43, 0.09)
+block(19.16, 0.4, 1.32, 0.48)
+block(19.625, 1.94, 0.43, 2.57)
 export const obstacles = [...furniture]
 for (const { axis, offset, from, to, thickness } of walls) {
   const c = (from + to) / 2,
@@ -187,6 +197,13 @@ export function walkable(x, z) {
       ([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 + radius && Math.abs(z - cz) < d / 2 + radius,
     )
   )
+}
+// In YXZ, positive yaw looks left and positive pitch looks up. Pointer
+// coordinates increase to the right and down, so both deltas are negated.
+export function look(view, dx, dy, viewportHeight) {
+  const speed = 2.1 / (Math.min(910, Math.max(1, viewportHeight)) * view.zoom)
+  view.yaw -= dx * speed
+  view.pitch = Math.max(-1.37, Math.min(1.37, view.pitch - dy * speed))
 }
 export function walk(view, side, forward, dt) {
   if (!side && !forward) return

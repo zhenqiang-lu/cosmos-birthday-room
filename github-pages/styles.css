@@ -319,6 +319,7 @@ dialog.portrait {
   color: white;
 }
 .plan {
+  container-type: inline-size;
   position: relative;
   margin: 26px 0 18px;
   background: #fffdfa;
@@ -543,5 +544,20 @@ progress {
   .labels button {
     font-size: 10px;
     padding: 2px 4px;
+  }
+}
+
+/* Keep the two narrow rooms by the front door tappable on small screens. */
+.labels button.narrow {
+  padding: 5px 4px;
+  font-size: 13px;
+}
+@container (max-width: 730px) {
+  .labels button.narrow {
+    writing-mode: vertical-rl;
+    min-width: clamp(21px, 7cqw, 36px);
+    font-size: clamp(10px, 3.2cqw, 13px);
+    padding: 4px 2px;
+    line-height: 1.2;
   }
 }
